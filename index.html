@@ -1,234 +1,658 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>수다방</title>
-<meta name="claude:search" content="A Korean open chat room with channels, live messages, replies and emoji reactions, similar to Discord. Messages travel through a public GitHub issue using the viewer's own GitHub connector. Cobalt sidebar, white message area, yellow accents.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<title>Cloudy</title>
+<meta name="claude:search" content="Cloudy, a Korean community with topic boards and a live chat beside them, similar to DC Inside with a Discord channel. People write posts, comment, vote and chat; moderators hide posts and ban users. Plain monospace look that follows the Claude Code theme, light or dark. Content travels through a public GitHub repository using the viewer's own GitHub connector.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1322);--ink:light-dark(#12162a,#eef0fa);--soft:light-dark(#5a6078,#a2a9c4);--line:light-dark(#dfe3f0,#272d45);--side:light-dark(#1d3fd1,#152a8c);--hi:#ffd93b;--field:light-dark(#f1f3fb,#1a2036);--bad:light-dark(#b3122d,#ff8f9f)}
+:root{color-scheme:light dark;
+--claude:light-dark(rgb(215,119,87),rgb(215,119,87));--text:light-dark(rgb(0,0,0),rgb(255,255,255));--inverseText:light-dark(rgb(255,255,255),rgb(0,0,0));--inactive:light-dark(rgb(95,95,95),rgb(168,168,168));--subtle:light-dark(rgb(175,175,175),rgb(80,80,80));--permission:light-dark(rgb(87,105,247),rgb(177,185,249));--success:light-dark(rgb(44,122,57),rgb(78,186,101));--error:light-dark(rgb(171,43,63),rgb(255,107,128));--warning:light-dark(rgb(150,108,30),rgb(255,193,7));--userMessageBackground:light-dark(rgb(240,240,240),rgb(50,50,50));
+--bg:light-dark(#fff,#1a1a1a);--rule:light-dark(#ddd,#333)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans KR',system-ui,sans-serif;height:100dvh;display:grid;grid-template-columns:232px minmax(0,1fr);overflow:hidden}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;border-radius:8px}
-:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
-aside{background:var(--side);color:#fff;padding:20px 12px;display:flex;flex-direction:column;gap:4px}
-h1{font:400 34px/1.05 'Do Hyeon',sans-serif;margin:0 8px 16px}
-nav{display:flex;flex-direction:column;gap:4px}
-nav button{text-align:left;padding:8px 12px;display:flex;align-items:center;gap:8px}
-nav button[aria-current=true]{background:#fff;color:#1d3fd1;font-weight:600}
-nav i{width:9px;height:9px;border-radius:50%;background:var(--hi);margin-left:auto}
-#invite{margin-top:auto;background:var(--hi);color:#12162a;font-weight:600}
-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
-header{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap}
-h2{font-size:19px;margin:0}header span{color:var(--soft);font-size:14px}#state{margin-left:auto}
-#list{overflow-y:auto;padding:16px 20px;overscroll-behavior:contain}
-.day{text-align:center;color:var(--soft);font-size:13px;margin:16px 0 8px}
-.m{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 12px;padding:6px 0;position:relative}
-.m.same{padding-top:0}.m.same .av,.m.same .who{display:none}.m>div{grid-column:2}
-.av{grid-row:1/4;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:600}
-.who{font-weight:600}.who small{font-weight:400;color:var(--soft);font-size:13px;margin-left:8px}
-.who em{font-style:normal;font-size:13px;background:var(--hi);color:#12162a;border-radius:4px;padding:0 6px;margin-left:6px}
-.txt{white-space:pre-wrap;overflow-wrap:anywhere}.txt a{color:light-dark(#1d3fd1,#9fb3ff)}
-.q{color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pend .txt{opacity:.55}.err{color:var(--bad);font-size:14px}
-.tools{display:flex;flex-wrap:wrap;gap:4px}.tools:empty{display:none}
-.tools button{min-height:30px;padding:0 9px;font-size:14px;background:var(--field)}
-.acts{position:absolute;right:0;top:-10px;display:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:2px}
-.m:hover .acts,.m:focus-within .acts,.m.open .acts{display:flex}
-.acts button,.acts a{min-width:36px;min-height:36px;padding:0 8px;font-size:14px;display:grid;place-items:center;color:inherit;text-decoration:none}
-.note{max-width:34em;margin:12vh auto;text-align:center}.note p{color:var(--soft)}
-.pri{background:var(--side);color:#fff;padding:0 18px;font-weight:600}
-form{padding:10px 20px 16px;border-top:1px solid var(--line)}
-#re{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}#re span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#re button{flex:none;padding:0 10px}
-.row{display:flex;gap:8px;align-items:end}
-textarea{flex:1;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:none;height:46px;max-height:150px}
-#warn{color:var(--bad);font-size:14px}
-dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:#0009}
-dialog h3{margin:0 0 8px;font-size:20px}dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--field);padding:12px;border-radius:8px;font:inherit;font-size:15px}
-@media(max-width:640px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}main{height:auto;min-height:0}aside{flex-direction:row;align-items:center;padding:6px 10px;overflow-x:auto}h1{font-size:23px;margin:0 6px 0 0;flex:none}nav{flex-direction:row}nav{gap:0}nav button{white-space:nowrap;padding:8px 7px;gap:4px}#invite{margin:0 0 0 auto;flex:none;padding:0 9px;font-size:14px}header,#list,form{padding-left:14px;padding-right:14px}.topic{display:none}}
-</style></head><body>
-<aside><h1>수다방</h1><nav id="nav" aria-label="채널"></nav><button id="invite" type="button">친구 부르기</button></aside>
-<main><header><h2 id="title"></h2><span class="topic" id="topic"></span><span id="state" role="status">연결 중</span></header>
-<div id="list" tabindex="0" aria-label="메시지"></div>
-<form id="form"><div id="re" hidden><span></span><button type="button">답장 취소</button></div><div id="warn" role="alert"></div>
-<div class="row"><textarea id="msg" maxlength="1000" aria-label="메시지 입력" placeholder="메시지 입력"></textarea><button class="pri" id="send">보내기</button></div></form></main>
-<dialog id="dlg"><h3>친구 부르기</h3><p>아래 문장을 친구가 자기 Claude에 붙여넣으면 친구 계정에 같은 방이 생김. GitHub 커넥터를 먼저 연결해야 함.</p><pre id="inv"></pre><button class="pri" id="copy" type="button">복사</button> <button id="close" type="button">닫기</button></dialog>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;margin-top:var(--bar,0px);height:calc(100dvh - var(--bar,0px));overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.6 ui-monospace,'Cascadia Mono',Menlo,Consolas,D2Coding,'Malgun Gothic',monospace;display:grid;grid-template-columns:184px minmax(0,1fr) 340px}
+h1,h2,h3,h4,p{margin:0;font-size:14px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:1px solid var(--permission);outline-offset:1px}
+input,textarea,select{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--subtle);border-radius:6px;padding:7px 10px;width:100%}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--permission)}textarea{resize:vertical}::placeholder{color:var(--inactive)}
+.btn{min-height:36px;padding:0 12px;border:1px solid var(--subtle);border-radius:6px;white-space:nowrap}.btn:hover{border-color:var(--text)}
+.line,.act{min-height:36px;color:var(--inactive)}.line:hover,.act:hover{color:var(--text)}
+#pole{border-right:1px solid var(--rule);display:flex;flex-direction:column;overflow-y:auto;padding:16px}
+h1{color:var(--claude);margin-bottom:14px}
+.stop{display:block;width:100%;min-height:32px;color:var(--inactive)}.stop::before{content:'  ';white-space:pre}.stop:hover{color:var(--text)}
+.stop[aria-current=true]{color:var(--permission)}.stop[aria-current=true]::before{content:'❯ '}
+#pole footer{margin-top:auto;display:grid}
+#mid{display:grid;grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--bar,0px))}
+#band{padding:14px 20px 8px;display:flex;align-items:center;gap:12px}#band div{flex:1;display:flex;gap:4px 12px;flex-wrap:wrap}#band p{color:var(--inactive)}
+#view{overflow-y:auto;overscroll-behavior:contain}
+.tabs{display:flex;gap:16px;padding:0 20px 6px;align-items:center;border-bottom:1px solid var(--rule)}.tabs button{min-height:32px;color:var(--inactive)}.tabs button[aria-pressed=true]{color:var(--text);font-weight:700}.tabs input{margin-left:auto;flex:0 1 190px;font-size:14px;padding:4px 10px}.tabs{padding-bottom:8px}
+.post{display:grid;grid-template-columns:minmax(0,1fr) 62px 110px 46px;gap:14px;align-items:center;width:100%;padding:0 20px;min-height:34px}
+.post:hover{background:var(--userMessageBackground)}.post b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.post.read b{color:var(--inactive)}
+.post .t{display:flex;gap:8px;align-items:center}.post .t i{font-style:normal;color:var(--claude);flex:none}
+.post small,.post time{font-size:13px;color:var(--inactive);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.post time{text-align:right}
+.plate{flex:none;color:var(--inactive)}.plate.pin{color:var(--warning)}
+.note{padding:28px 20px;max-width:44em;color:var(--inactive)}.note .btn{display:block;margin-top:14px;color:var(--text)}
+article{padding:8px 20px 28px;max-width:800px}article h3{font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+.meta{color:var(--inactive);display:flex;gap:0 12px;flex-wrap:wrap;align-items:center}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}.txt a{color:var(--permission)}article>.txt{margin:16px 0 22px}
+.day{display:flex;gap:10px;align-items:center;color:var(--inactive);font-size:13px;margin:12px 0 4px}.day::before,.day::after{content:'';flex:1;border-top:1px solid var(--rule)}
+.pic{display:block;margin:4px 0;color:var(--inactive);max-width:100%}.pic img{display:block;max-width:100%;max-height:280px;width:auto;height:auto;border-radius:6px}article>.txt .pic img{max-height:70vh}.wide img{display:block;max-width:100%;max-height:75vh;margin:auto}dialog.wide{width:max-content;max-width:calc(100vw - 32px)}
+.rx{display:flex;gap:6px;flex-wrap:wrap}.rx:empty{display:none}.rx button{border:1px solid var(--rule);border-radius:6px;padding:0 8px;min-height:28px}.rx button:hover{border-color:var(--claude)}#dl .rx button{min-height:40px;padding:0 10px}
+.hey{box-shadow:inset 2px 0 var(--claude);padding-left:10px!important}.me{color:var(--claude);font-weight:700}
+.vote{display:flex;gap:8px}.vote button{min-height:36px;padding:0 12px;border:1px solid var(--subtle);border-radius:6px}.vote button:hover{border-color:var(--claude);color:var(--claude)}
+article h4{margin:26px 0 6px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+.say{padding:7px 40px 7px 0;position:relative}.who{font-weight:700}.say time{font-weight:400;font-size:13px;color:var(--inactive);margin-left:8px}
+.more{position:absolute;right:0;top:0;min-width:36px;min-height:24px;text-align:center;color:var(--inactive)}.more:hover{color:var(--text)}
+.q{color:var(--inactive);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.q::before{content:'⎿ '}dialog .q::before{content:none}
+.pend .txt{color:var(--inactive)}.err{color:var(--error)}.err button{text-decoration:underline;min-height:32px;margin-left:8px}
+.wr{display:grid;gap:12px;padding:12px 20px;max-width:800px}.wr label{display:grid;gap:4px;color:var(--inactive)}.wr textarea{min-height:240px}.wr input,.wr textarea,.wr select{color:var(--text)}.wr>div,.cw{display:flex;gap:8px;align-items:stretch}.cw{margin-top:10px}.cw textarea{height:42px;flex:1}
+#chat{border-left:1px solid var(--rule);display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:calc(100dvh - var(--bar,0px));position:relative}#rooms{display:flex;gap:0 14px;flex-wrap:wrap;width:100%}#rooms button{min-height:30px;color:var(--inactive)}#rooms button[aria-current=true]{color:var(--text);font-weight:700}#rooms .new{color:var(--claude)}#rooms .new::after{content:" •"}
+#jump{position:absolute;left:50%;transform:translateX(-50%);bottom:72px;background:var(--bg);color:var(--claude);border-color:var(--claude)}#ac{display:flex;gap:4px 12px;flex-wrap:wrap}#ac button{min-height:32px;color:var(--permission)}.add{min-width:42px;text-align:center;padding:0}
+#chat header{padding:14px 16px 8px;display:flex;gap:0 10px;flex-wrap:wrap}#chat header span{color:var(--inactive)}
+#talk .say:not(.same) .more{top:6px}#talk{overflow-y:auto;overflow-anchor:none;padding:0 16px 8px;overscroll-behavior:contain}#talk .say{padding:6px 40px 0 0}#talk .same{padding-top:0}#talk .same .who{display:none}
+#cf{padding:8px 12px 12px}#cf .cw{margin:0;gap:6px}#cf textarea{height:42px;resize:none;overflow:hidden}.re{color:var(--inactive);display:flex;gap:8px;align-items:center}.re span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.re button{min-height:32px}
+dialog{border:1px solid var(--permission);border-radius:8px;background:var(--bg);color:var(--text);width:min(460px,calc(100vw - 32px));padding:16px 18px}dialog::backdrop{background:#0008}dialog p{color:var(--inactive);margin:4px 0}
+#dl{display:grid;gap:6px}#dl .btn{text-align:center}#dl>.act{color:var(--text)}#dl>.act:hover{color:var(--permission)}#dl>.act.bad{color:var(--error)}#dl .copy{background:var(--userMessageBackground);padding:10px;border-radius:6px;overflow-wrap:anywhere}#dl .check{display:flex;gap:8px;align-items:center}#dl .check input{width:18px;height:18px}
+.adm{padding:0 20px 32px;max-width:800px}.adm h3{margin:20px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--rule)}.adm li{display:flex;gap:10px;align-items:center;min-height:34px;overflow-wrap:anywhere}.adm ul{list-style:none;margin:0;padding:0}.adm li span{flex:1}.adm li small{font-size:13px;color:var(--inactive)}
+#warn{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:var(--bg);color:var(--warning);border:1px solid var(--warning);border-radius:6px;padding:8px 14px;width:max-content;max-width:calc(100vw - 32px);z-index:9}#warn:empty{display:none}
+#bar{position:fixed;inset:0 0 auto;height:32px;display:flex;align-items:center;justify-content:space-between;padding-left:16px;color:var(--inactive);font-size:13px;border-bottom:1px solid var(--rule);background:var(--bg);user-select:none;-webkit-app-region:drag;app-region:drag}#bar button{width:46px;height:31px;text-align:center;-webkit-app-region:no-drag;app-region:no-drag}#bar button:hover{background:var(--userMessageBackground);color:var(--text)}
+#dock{display:none}
+@media(max-width:1020px){body{grid-template-columns:140px minmax(0,1fr) 280px}.post{grid-template-columns:minmax(0,1fr) 46px}.post small{display:none}.tabs{flex-wrap:wrap}.tabs input{flex:1 1 120px}}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 48px}#pole,#mid,#chat{display:none;height:auto;min-height:0;border:0}body[data-pane=pole] #pole{display:flex}body[data-pane=mid] #mid,body[data-pane=chat] #chat{display:grid}#dock{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--rule)}#dock button{text-align:center;color:var(--inactive)}#dock button[aria-current=true]{color:var(--permission)}.stop,.line,.act,.btn,.vote button{min-height:44px}.post{min-height:46px}#warn{bottom:118px}}
+</style></head><body data-pane="mid">
+<div id="bar" hidden><span>Cloudy</span><button type="button" id="tuck" aria-label="작업 표시줄로 내리기" title="작업 표시줄로 내리기">✕</button></div>
+<nav id="pole" aria-label="게시판"><h1>Cloudy</h1><div id="stops"></div><button class="line me" id="alarm" type="button" hidden></button><footer><button class="line" id="pop" type="button" hidden></button><button class="line" id="top" type="button" hidden></button><button class="line" id="stay" type="button" hidden></button><button class="line" id="bell" type="button" hidden></button><button class="line" id="mine" type="button">내 설정</button><button class="line" id="office" type="button" hidden>운영실</button><button class="line" id="invite" type="button">친구 부르기</button></footer></nav>
+<main id="mid"><header id="band"><div><h2 id="bt"></h2><p id="bd"></p></div><button class="btn" id="write" type="button">글쓰기</button></header><div id="view"></div></main>
+<section id="chat" aria-label="실시간 채팅"><header><div id="rooms" role="group" aria-label="채팅 채널"></div><span id="state" role="status">연결 중</span></header><div id="talk" tabindex="0" aria-label="채팅 메시지"></div>
+<button class="btn" id="jump" type="button" hidden></button><form id="cf"><div class="re" id="re" hidden></div><div id="ac"></div><div class="cw"><textarea id="msg" maxlength="1000" aria-label="채팅 입력" placeholder="한마디"></textarea><button class="btn">전송</button></div></form></section>
+<nav id="dock" aria-label="화면"><button type="button" data-p="pole">목록</button><button type="button" data-p="mid">게시판</button><button type="button" data-p="chat">채팅</button></nav>
+<dialog id="dlg"><div id="dl"></div></dialog><div id="warn" role="alert"></div>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","notifications"]}</script>
 <script>
 {
-// Room settings: the public repository and the issue behind each channel.
-const ROOM={server:'github',owner:'jueyi6',repo:'claude-lounge',channels:[
- {n:1,name:'수다',topic:'아무 말이나 하는 곳'},
- {n:2,name:'클로드',topic:'Claude 쓰는 얘기'},
- {n:3,name:'자랑',topic:'만든 것 보여주기'}]};
-const EMO={'+1':'👍',heart:'❤️',laugh:'😂',hooray:'🎉',eyes:'👀',rocket:'🚀'};
-const PER=100,FAST=3000,SLOW=8000,HIDDEN=30000;
+const ROOM={theme:{},server:'github',owner:'jueyi6',repo:'cloudy',best:10,rooms:[[1,'수다'],[2,'클로드'],[3,'자랑']],boards:[
+ ['잡담','아무 말이나 하는 곳'],['클로드','Claude 쓰는 얘기, 삽질, 요령'],['자랑','만든 것 보여주기'],['질문','모르면 물어보기'],['게임','하는 게임, 할 게임'],['음식','오늘 먹은 것']]};
+const TOOLS=['get_me','issue_read','list_issues','issue_write','add_issue_comment','update_issue_comment','search_issues'];
+const ALL='전체',PER=100,GONE='(삭제됨)',HOUR=36e5;
 const $=i=>document.getElementById(i);
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('lounge:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('lounge:'+k,JSON.stringify(v))}catch{}}};
-let mcp=null,me=null,cur=ROOM.channels[0],reply=null,timer=0,busy=false,again=false,fails=0,lastLive=Date.now(),lastSend=0,muted=new Set(store.get('muted',[]));
-const rooms=new Map(ROOM.channels.map(c=>[c.n,{c,pages:new Map(),last:0,pend:[],unread:false,count:null,draft:store.get('draft'+c.n,'')}]));
-const room=()=>rooms.get(cur.n);
+const base=/^(light|dark)/.exec(ROOM.theme.base??'')?.[0];if(base)document.documentElement.style.colorScheme=base;
+for(const [k,v] of Object.entries(ROOM.theme.overrides??{}))if(CSS.supports('color',v))document.documentElement.style.setProperty('--'+k,v);
+const h=(t,p,...k)=>{const e=document.createElement(t);for(const a in p){const v=p[a];if(v==null||v===false)continue;if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
+const btn=(c,t,f,p)=>h('button',{type:'button',className:c,onclick:f,...p},t);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('cloudy:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('cloudy:'+k,JSON.stringify(v))}catch{}}};
+const low=s=>String(s??'').toLowerCase();
 
-async function call(tool,input){
-  const r=await mcp.callTool(ROOM.server,tool,input,{cache:false});
-  let p=r.payload??r.content?.find(b=>b.type==='text')?.text;
-  if(typeof p==='string'){try{p=JSON.parse(p)}catch{}}
-  return p;
+/* RULES: the moderation log is an issue whose comments are commands. GitHub vouches
+   for who wrote each one, so every copy of the page reaches the same verdict. */
+/* A summary carries the whole state to a new log, so nobody has to read the old one. */
+const KEPT=['ops','bans','hide','pin','best','plain','boards','cut','rooms','shut','nicks','nexts','reports'];
+function sum(s,max=50000){
+  const out=[];let part=[['reset']],size=20;
+  for(const k of KEPT)for(const v of s[k]){
+    const x=k==='bans'?[v[0],{...v[1],to:v[1].to===Infinity?null:v[1].to}]:k==='reports'?[v[0],{...v[1],who:[...v[1].who]}]:v,t=JSON.stringify([k,x]).length+1;
+    if(size+t>max){out.push(part);part=[];size=2}part.push([k,x]);size+=t;
+  }
+  return[...out,part].map(p=>'/state\n'+JSON.stringify(p));
 }
-const at=n=>({owner:ROOM.owner,repo:ROOM.repo,issue_number:n});
-const readPage=async(n,page)=>(await call('issue_read',{method:'get_comments',...at(n),page,perPage:PER}))?.comments??[];
-const msgs=r=>[...new Map([...r.pages.values()].flat().map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id);
+function load(s,text){
+  let l;try{l=JSON.parse(text)}catch{return}
+  for(const [k,v] of l){
+    if(k==='reset'){for(const x of [...KEPT,'taken'])s[x].clear();continue}
+    if(!KEPT.includes(k))continue;
+    if(s[k] instanceof Set)s[k].add(v);else s[k].set(v[0],k==='bans'?{...v[1],to:v[1].to??Infinity}:k==='reports'?{...v[1],who:new Set(v[1].who)}:v[1]);
+    if(k==='nicks')s.taken.set(low(v[1].normalize('NFKC')),v[0]);
+  }
+}
+const NICK=/^[\p{L}\p{N}_.-]{1,16}$/u;
+function fold(list,owner){
+  const s={ops:new Set,bans:new Map,hide:new Set,pin:new Set,best:new Set,plain:new Set,boards:new Map,cut:new Set,rooms:new Map,shut:new Set,reports:new Map,nicks:new Map,taken:new Map,nexts:new Map,log:[]};owner=low(owner);
+  for(const m of [...list].sort((a,b)=>a.id-b.id)){
+    const by=low(m.user?.login),boss=by===owner;
+    if(m.updated_at!==m.created_at)continue; // an edited command could rewrite the past
+    const nk=/^\/nick(?: (\S+))?\s*$/.exec(m.body);
+    if(nk){
+      const v=nk[1],key=low(v?.normalize('NFKC')),b=s.bans.get(by);
+      if(b&&Date.parse(m.created_at)<b.to||v&&(!NICK.test(v)||(s.taken.get(key)??by)!==by||key!==by&&(key===owner||s.ops.has(key))))continue;
+      s.taken.delete(low(s.nicks.get(by)?.normalize('NFKC')));s.nicks.delete(by);if(v){s.nicks.set(by,v);s.taken.set(key,by)}continue;
+    }
+    if(!boss&&!s.ops.has(by)){
+      const r=/^\/report ([pc]\d+) (\d+)(?: ([^\n]*))?/.exec(m.body),b=s.bans.get(by);
+      if(r&&!s.hide.has(r[1])&&!(b&&Date.parse(m.created_at)<b.to)){const x=s.reports.get(r[1])??{who:new Set,n:+r[2],why:''};x.who.add(by);x.why||=r[3]??'';s.reports.set(r[1],x)}
+      continue;
+    }
+    const [,c,rest='']=/^\/(\w+)\s*([^\n]*)/.exec(m.body)??[];if(!c)continue;
+    const a=rest.trim().split(/\s+/),who=low(a[0]);
+    const above=who===owner||(!boss&&s.ops.has(who));
+    if(c==='ban'){if(!who||above||!(a[1]==='forever'||Date.parse(a[1])))continue;s.bans.set(who,{from:Date.parse(m.created_at),to:a[1]==='forever'?Infinity:Date.parse(a[1]),all:a[2]==='all',why:a.slice(3).join(' '),by:m.user.login,name:a[0]})}
+    else if(c==='unnick'){if(!who||above)continue;s.taken.delete(low(s.nicks.get(who)?.normalize('NFKC')));s.nicks.delete(who)}
+    else if(c==='unban')s.bans.delete(who);
+    else if(['hide','pin','best'].includes(c)&&/^[pc]\d+$/.test(a[0])){s[c].add(a[0]);if(c==='hide')s.reports.delete(a[0]);if(c==='best')s.plain.delete(a[0])}
+    else if(/^un(hide|pin|best)$/.test(c)){s[c.slice(2)].delete(a[0]);if(c==='unbest')s.plain.add(a[0])}
+    else if(c==='clear')s.reports.delete(a[0]);
+    else if(boss&&c==='op'&&who&&who!==owner)s.ops.add(who);
+    else if(boss&&c==='deop')s.ops.delete(who);
+    else if(boss&&c==='board'){const [n,d='']=rest.split('|').map(x=>x.trim());if(!n)continue;s.boards.set(n,d);s.cut.delete(n)}
+    else if(boss&&c==='unboard'){s.boards.delete(rest.trim());s.cut.add(rest.trim())}
+    else if(boss&&c==='room'&&/^\d+$/.test(a[0])&&a[1]){s.rooms.set(+a[0],a.slice(1).join(' '));s.shut.delete(+a[0])}
+    else if(c==='next'&&+a[1]>+a[0]&&!s.nexts.has(+a[0]))s.nexts.set(+a[0],+a[1]);
+    else if(boss&&c==='state'){load(s,rest);continue}
+    else if(boss&&c==='unroom'&&/^\d+$/.test(a[0])){s.rooms.delete(+a[0]);s.shut.add(+a[0])}
+    else continue;
+    s.log.push({by:m.user.login,at:m.created_at,c,rest:rest.trim()});
+  }
+  return s;
+}
+const banned=(s,login,now=Date.now())=>{const b=s.bans.get(low(login));return b&&now<b.to?b:null};
+const barred=(s,key,login,at)=>{if(s.hide.has(key))return true;const b=s.bans.get(low(login)),t=Date.parse(at);return !!b&&(b.all||(t>=b.from&&t<b.to))};
+/* END RULES */
 
-async function refresh(r){
-  if(!r.last){
-    const i=(await call('issue_read',{method:'get',...at(r.c.n)})).issue;
-    const last=Math.max(1,Math.ceil((i.comments??0)/PER));
-    if(last>1)r.pages.set(last-1,await readPage(r.c.n,last-1));
-    r.pages.set(last,await readPage(r.c.n,last));
-    r.last=last;
+let mcp=null,me=null,S=fold([],ROOM.owner),logOk=false,board=ALL,tab='all',view={k:'list'},reply=null,lastLive=Date.now(),lastSend=0,sigs={};
+const mute=new Set(store.get('mute',[])),read=new Set(store.get('read',[]));
+const boss=()=>!!me&&low(me.login)===low(ROOM.owner),mod=()=>boss()||(!!me&&S.ops.has(low(me.login)));
+const rank=l=>low(l)===low(ROOM.owner)?'방장':S.ops.has(low(l))?'운영':'';
+const nick=l=>S.nicks.get(low(l))??l,full=l=>nick(l)===l?l:`${nick(l)} (${l})`;
+const boards=()=>{const m=new Map(ROOM.boards);for(const n of S.cut)m.delete(n);for(const [n,d] of S.boards)m.set(n,d);return m};
+const rooms=()=>{const m=new Map(ROOM.rooms);for(const n of S.shut)m.delete(n);for(const [n,d] of S.rooms)m.set(n,d);return m};
+let ready=false,find='',hits=new Set,tops=new Map,busyUp=0;
+/* The connector drops invisible characters and tags when text is read back, and GitHub
+   mails anyone named with @, so these three travel as wide letters and return as typed. */
+const WIDE={'@':'＠','<':'＜','&':'＆'},THIN={'＠':'@','＜':'<','＆':'&',amp:'&',lt:'<',gt:'>',quot:'"','#34':'"','#39':"'"};
+const enc=t=>t.replace(/[@<&]/g,c=>WIDE[c]),dec=t=>String(t??'').replace(/&(amp|lt|gt|quot|#34|#39);/g,(_,k)=>THIN[k]).replace(/[＠＜＆]/g,c=>THIN[c]).replace(/\u200b/g,'');
+
+/* SHAPES: a connector may answer a page with one wrapped object, a bare one, a list,
+   or one text block per item, so read by meaning and not by position. */
+function parts(r){
+  const out=[],add=v=>{if(typeof v==='string'){try{v=JSON.parse(v)}catch{return}}if(v&&typeof v==='object')out.push(v)};
+  add(r?.structuredContent);
+  if(!out.length)for(const b of r?.content??[])if(b?.type==='text')add(b.text);else if(b?.resource?.text)add(b.resource.text);
+  if(!out.length)add(r?.payload);
+  return out;
+}
+const isMsg=m=>m&&typeof m==='object'&&m.id!=null&&typeof m.body==='string'&&!!m.created_at;
+function toMsgs(ps){
+  const l=ps.flatMap(p=>Array.isArray(p)?p:Array.isArray(p.comments)?p.comments:Array.isArray(p.result)?p.result:Array.isArray(p.items)?p.items:isMsg(p)?[p]:[]).filter(isMsg);
+  if(!l.length&&!ps.some(p=>Array.isArray(p)||[p.comments,p.result,p.items].some(Array.isArray)))throw shape('댓글',ps);
+  return l.map(m=>({...m,body:dec(m.body),user:typeof m.user==='string'?{login:m.user}:m.user??m.author}));
+}
+const tidy=i=>({...i,...(i.title!=null&&{title:dec(i.title)}),...(i.body!=null&&{body:dec(i.body)})});
+const toIssue=ps=>tidy(ps.map(p=>p.issue??p.result??p.data??p).find(p=>p&&p.number!=null)??{});
+const toMe=ps=>{const m=ps.map(p=>p.user??p.result??p.data??p).find(p=>p?.login);if(!m)throw shape('계정',ps);return m};
+const shape=(what,ps)=>({code:'shape',message:what+' 응답 형식: '+(ps.map(p=>Array.isArray(p)?'목록 '+p.length:Object.keys(p).slice(0,8).join(',')).join(' / ')||'빈 응답')});
+/* END SHAPES */
+const toList=ps=>{const p=ps.find(p=>Array.isArray(p.issues??p.items))??ps.find(Array.isArray);if(!p)throw shape('목록',ps);return{...p,issues:(p.issues??p.items??p).map(tidy)}};
+const call=async(tool,input,cache=false)=>{const o={...input};for(const k of ['title','body'])if(o[k])o[k]=enc(o[k]);return parts(await mcp.callTool(ROOM.server,tool,o,{cache}))};
+const madeId=(ps,re)=>{for(const p of ps){const u=re.exec(p.html_url??p.url??'');if(u)return u[1]}return null};
+async function create(title,body){
+  const ps=await call('issue_write',{method:'create',...at(),title,body}),n=madeId(ps,/\/issues\/(\d+)/);if(n)return +n;
+  const i=toList(await call('list_issues',{...at(),orderBy:'CREATED_AT',direction:'DESC',perPage:20,fields:['number','title','user']})).issues.find(i=>i.title===title&&i.user?.login===me.login);
+  if(!i)throw shape('새 글',ps);return i.number;
+}
+const at=n=>({owner:ROOM.owner,repo:ROOM.repo,...(n&&{issue_number:n})});
+const WHY={needs_reauth:'GitHub 연결이 만료됐음. claude.ai 설정의 커넥터에서 다시 연결해야 함.',server_not_connected:'GitHub 커넥터가 없음. claude.ai 설정의 커넥터에서 연결하면 됨.',selection_required:'GitHub 커넥터가 여러 개라 하나를 골라야 함.',approval_required:'GitHub 사용을 허용해야 함.',consent_required:'GitHub 사용을 허용해야 함.',not_in_manifest:'이 페이지에서 GitHub 사용이 꺼져 있음.',blocked_by_policy:'이 계정에서는 필요한 GitHub 도구를 쓸 수 없음.',tool_error:'GitHub이 요청을 거절했음.'};
+const why=e=>/2500 comments/.test(e?.message)?'댓글이 꽉 찼음 (2,500개).':/rate limit/i.test(e?.message)?'GitHub 사용 한도에 걸렸음. 잠시 뒤 저절로 이어짐.':WHY[e?.code]??(e?.code==='shape'?e.message:null)??'응답이 없음. 잠시 뒤 다시 하면 됨.';
+function warn(t){$('warn').textContent=t;clearTimeout(warn.t);warn.t=setTimeout(()=>$('warn').textContent='',4500)}
+
+/* One issue's comments, newest pages first in memory. */
+const feed=(n,whole)=>({n,whole,segs:[n],pages:new Map(),last:0,tick:0,pend:[],issue:null,els:new Map(),rung:0,newest:0});
+const first=f=>Math.min(...f.pages.keys());
+const page=async(n,p)=>toMsgs(await call('issue_read',{method:'get_comments',...at(n),page:p,perPage:PER}));
+const items=f=>[...new Map([...f.pages.values()].flat().map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id);
+const pg=(f,key)=>page(f.segs[key/1000|0],key%1000),end=f=>f.segs.at(-1),total=f=>f.last?(f.last%1000-1)*PER+(f.pages.get(f.last)?.length??0):0;
+const lastPage=async n=>Math.max(1,Math.ceil((toIssue(await call('issue_read',{method:'get',...at(n)})).comments??0)/PER));
+const before=async(f,key)=>key%1000>1?key-1:key>1000?key-1001+await lastPage(f.segs[(key/1000|0)-1]):0;
+function relink(f){
+  const c=[f.n];while(S.nexts.has(c.at(-1)))c.push(S.nexts.get(c.at(-1)));
+  if(c.some((n,i)=>f.segs[i]!=null&&f.segs[i]!==n)){f.pages.clear();f.last=0;f.segs=c}else if(c.length>f.segs.length)f.segs=c;
+}
+async function pull(f){
+  relink(f);const K=f.segs.length-1,head=K*1000;
+  if(!f.last||f.last<head){
+    const i=toIssue(await call('issue_read',{method:'get',...at(end(f))})),last=Math.max(1,Math.ceil((i.comments??0)/PER));if(last>2)f.pages.clear();
+    f.issue=i;const want=[];for(let p=f.whole?1:Math.max(1,last-1);p<=last;p++)want.push(p);
+    const got=await Promise.all(want.map(p=>page(end(f),p)));want.forEach((p,j)=>f.pages.set(head+p,got[j]));f.last=head+last;
+    if(last<2&&K){const b=await before(f,f.last);f.pages.set(b,await pg(f,b))}
   }else{
-    const had=r.pages.get(r.last)?.length??0,got=await readPage(r.c.n,r.last);
-    r.pages.set(r.last,got);
-    // A deletion moves later messages one page back.
-    if(got.length<had&&r.last>1)r.pages.set(r.last-1,await readPage(r.c.n,r.last-1));
-    if(!got.length&&r.last>1)r.last--;
-    else if(got.length>=PER){r.last++;r.pages.set(r.last,await readPage(r.c.n,r.last))}
+    const had=f.pages.get(f.last)?.length??0;let got=await pg(f,f.last);f.pages.set(f.last,got);
+    // Edits, reactions and late messages on the page before show up a little later.
+    if((got.length<had||++f.tick%10===0)&&f.last>1){const b=await before(f,f.last);f.pages.set(b,await pg(f,b))}
+    if(!got.length&&f.last%1000>1)f.last--;
+    for(let k=0;got.length>=PER;k++){if(k===4){f.pages.clear();f.last=0;return pull(f)}f.last++;got=await pg(f,f.last);f.pages.set(f.last,got)}
   }
-  const all=msgs(r);
-  r.count=(r.last-1)*PER+(r.pages.get(r.last)?.length??0);
-  const used=new Set;
-  r.pend=r.pend.filter(p=>{const hit=all.find(m=>!used.has(m.id)&&m.id>p.after&&m.user?.login===me?.login&&m.body.trim()===p.body.trim());if(hit)used.add(hit.id);return !hit});
+  const used=new Set,all=items(f);
+  f.pend=f.pend.filter(p=>{const x=all.find(m=>p.id?String(m.id)===p.id:!used.has(m.id)&&m.id>p.after&&m.user?.login===me?.login&&flat(m.body)===flat(p.body));if(x)used.add(x.id);return !x});
 }
-const WHY={needs_reauth:'GitHub 연결이 만료됐음. claude.ai 설정의 커넥터에서 다시 연결해야 함.',server_not_connected:'GitHub 커넥터가 없음. claude.ai 설정의 커넥터에서 연결한 뒤 다시 시도하면 됨.',selection_required:'GitHub 커넥터가 여러 개임. 어느 것을 쓸지 골라야 함.',approval_required:'GitHub 사용을 허용해야 대화를 불러올 수 있음.',consent_required:'GitHub 사용을 허용해야 대화를 불러올 수 있음.',not_in_manifest:'이 페이지에서 GitHub 사용이 꺼져 있음.',blocked_by_policy:'이 계정에서는 필요한 GitHub 도구를 쓸 수 없음.',tool_error:'방을 찾을 수 없음. 저장소가 아직 없거나 지워졌을 수 있음.'};
-const FATAL=new Set(Object.keys(WHY));
+const flat=t=>t.replace(/\s+/g,' ').trim();
+const keyOf=(f,id)=>[...f.pages].find(([,l])=>l.some(m=>m.id===id))?.[0]??f.last,issueOf=(f,id)=>f.segs[keyOf(f,id)/1000|0]??f.n;
+const fresh=async(f,id)=>{const p=keyOf(f,id);f.pages.set(p,await pg(f,p))};
+const older=async f=>{const p=await before(f,first(f));if(p)f.pages.set(p,await pg(f,p))};
+function hush(){
+  if(store.get('hush',false))return;store.set('hush',true);
+  show(h('h3',{},'GitHub 알림 끄기'),h('p',{},'그대로 두면 누가 채팅을 칠 때마다 GitHub 알림이나 메일이 올 수 있음.'),h('p',{},'저장소를 열고 Watch를 눌러 Ignore를 고르면 됨. 한 번만 하면 되고, 이 저장소의 알림만 꺼짐.'),
+    h('a',{className:'btn',style:'line-height:34px;color:inherit;text-decoration:none',href:`https://github.com/${ROOM.owner}/${ROOM.repo}`,target:'_blank',rel:'noopener noreferrer'},'저장소 열기'),btn('line','닫기',shut));
+}
+async function deliver(f,p,draw){
+  p.err='';draw();
+  try{p.id=madeId(await call('add_issue_comment',{...at((relink(f),end(f))),body:p.body}),/issuecomment-(\d+)/);draw();lastLive=Date.now();hush();await pull(f)}
+  catch(e){try{await pull(f)}catch{}if(f.pend.includes(p))p.err=why(e)}
+  draw();
+}
+const feeds=new Map,roomFeed=n=>{if(!feeds.has(n))feeds.set(n,feed(n));return feeds.get(n)},log=feed(0,true);let chat=roomFeed(ROOM.rooms[0][0]),post=null;
+const list={rows:new Map(),cursor:null,more:false,ok:false};
+const addRow=i=>{const m=/^\[([^\]]+)\] ([\s\S]+)$/.exec(i.title);if(m)list.rows.set(i.number,{comments:0,...i,board:m[1],name:m[2]});return !!m};
+const SHOW=['number','title','body','user','comments','reactions','created_at'];
+async function pullTops(){
+  const got=toList(await call('search_issues',{...at(),query:'is:open',sort:'reactions-+1',order:'desc',perPage:50,fields:SHOW})).issues;
+  tops=new Map(got.map(i=>[i.number,{up:i.reactions?.['+1']??0,down:i.reactions?.['-1']??0}]));for(const i of got)if(tops.get(i.number).up&&!list.rows.has(i.number))addRow(i);
+}
+const isBest=n=>S.best.has('p'+n)||!S.plain.has('p'+n)&&(tops.get(n)?.up??0)-(tops.get(n)?.down??0)>=ROOM.best;
+/* The connector matches words loosely, so keep only posts that contain them. */
+async function search(){
+  const q=find,by=q[0]==='@'?byName(q.slice(1)):'';if(!q||!mcp)return;
+  const got=toList(await call('search_issues',{...at(),query:by?'is:open author:'+by:enc(q)+' is:open',perPage:50,fields:SHOW})).issues;if(q!==find)return;
+  hits=new Set(got.filter(i=>addRow(i)&&(by||low(i.title+' '+i.body).includes(low(q)))).map(i=>i.number));sigs.view=0;drawView();
+}
+const byName=q=>S.taken.get(low(q.normalize('NFKC')))??q;
+const matches=p=>!find||(find[0]==='@'?low(p.user?.login)===low(byName(find.slice(1))):low(p.name).includes(low(find))||hits.has(p.number));
+async function pullList(more){
+  const r=toList(await call('list_issues',{...at(),state:'OPEN',orderBy:'CREATED_AT',direction:'DESC',perPage:PER,fields:['number','title','user','comments','created_at','updated_at'],...(more&&{after:list.cursor})}));
+  const got=r.issues??[];
+  if(!more){const min=Math.min(...got.map(i=>i.number));for(const n of list.rows.keys())if(n>=min||!r.pageInfo?.hasNextPage)list.rows.delete(n)}
+  got.forEach(addRow);
+  if(more||!list.ok){list.cursor=r.pageInfo?.endCursor;list.more=!!r.pageInfo?.hasNextPage}
+  list.ok=true;
+}
+const rows=()=>[...list.rows.values()].filter(p=>boards().has(p.board)&&!barred(S,'p'+p.number,p.user?.login,p.created_at)&&!mute.has(p.user?.login)).sort((a,b)=>b.number-a.number);
 
-async function tick(){
-  clearTimeout(timer);
-  if(!mcp)return;
-  if(busy){again=true;return}
-  busy=true;let wait;const r=room();
+/* Each source polls on its own clock; quiet or hidden pages slow down. */
+let fails=0;const jobs={};
+function job(k,f,ms){jobs[k]={f,ms,t:0,busy:false,again:false}}
+async function run(k){
+  const j=jobs[k];if(!mcp||!me)return;clearTimeout(j.t);if(j.busy){j.again=true;return}
+  j.busy=true;let wait=j.ms();
+  try{await j.f();fails=0;j.err=null;if(k==='chat'&&chat.last)$('state').textContent=talkers()}
+  catch(e){fails++;j.err=e;if(k==='chat')$('state').textContent=WHY[e.code]??'다시 연결하는 중';if(k==='list'&&!list.ok)drawView();wait=Math.max(e.retryAfterMs??0,Math.min(60000,wait*2**Math.min(fails,4)))}
+  j.busy=false;if(j.again){j.again=false;wait=0}
+  if(document.hidden)wait=Math.max(wait,30000);
+  j.t=setTimeout(run,wait,k);
+}
+let desk=null;
+/* Fast only while people talk and the window is in use. */
+const pace=(use,aside,quiet,idle)=>()=>{const q=Date.now()-lastLive;return q>600000?idle:q>120000?quiet:document.hasFocus()?use:aside};
+job('chat',async()=>{const f=chat,b=items(f).at(-1)?.id;await pull(f);if(items(f).at(-1)?.id!==b)lastLive=Date.now();if(f===chat){if(stuck)trim(f);drawChat();ring()}moveOn(f).catch(()=>{})},pace(3000,5000,10000,20000));
+/* Moderators prepare the next issue early; without one, whoever is here does it later.
+   Everyone picks the lowest-numbered candidate, so all copies meet in the same place. */
+const SOON=2000,LATE=2350,NEXT=n=>'# 이어짐 '+n;
+async function findNext(n){
+  const F=['number','title','user','created_at'],l=[...toList(await call('list_issues',{...at(),state:'OPEN',orderBy:'CREATED_AT',direction:'DESC',perPage:PER,fields:F})).issues];
+  if(!l.some(i=>i.title===NEXT(n)))l.push(...toList(await call('search_issues',{...at(),query:'이어짐 '+n+' in:title is:open',perPage:50,fields:F})).issues);
+  return Math.min(...l.filter(i=>i.title===NEXT(n)&&i.number>n&&!barred(S,'p'+i.number,i.user?.login,i.created_at)).map(i=>i.number));
+}
+async function moveOn(f){
+  const t=total(f),e=end(f),lead=mod()&&logOk,c=chain(f.n);
+  if(lead&&c.length<f.segs.length&&Date.now()>=(f.pin??0)){f.pin=Date.now()+30000;await order('/next '+c.at(-1)+' '+f.segs[c.length]);return}
+  if(t<(lead?SOON:LATE)||f.last<(f.segs.length-1)*1000||Date.now()<(f.wait??0))return;f.wait=Date.now()+30000;
+  let n=await findNext(e);
+  if(n===Infinity){if(!lead)await new Promise(r=>setTimeout(r,Math.random()*4000));n=await findNext(e);if(n===Infinity){await create(NEXT(e),'Cloudy 채팅이 여기서 이어짐');n=await findNext(e)}}
+  if(n===Infinity||S.nexts.has(e))return;
+  if(lead){await order('/next '+e+' '+n)}else f.segs.push(n);
+}
+const chain=n=>{const c=[n];while(S.nexts.has(c.at(-1)))c.push(S.nexts.get(c.at(-1)));return c};
+const roomCount=n=>{const c=chain(n),k=counts.get(c.at(-1));return k==null?null:(c.length-1)*10000+k},isChat=n=>rooms().has(n)||[...S.nexts.values()].includes(n);
+/* One request tells how many comments every busy channel and post has. */
+const counts=new Map;
+job('rooms',async()=>{
+  for(const i of toList(await call('list_issues',{...at(),state:'OPEN',orderBy:'UPDATED_AT',direction:'DESC',perPage:50,fields:['number','title','user','comments','created_at']})).issues){counts.set(i.number,i.comments??0);addRow({...i,comments:i.comments??0})}
+  if(counts.get(log.n)>total(log)&&log.last)run('log');
+  if(post?.last&&counts.get(post.n)>total(post))run('post');
+  drawRooms();drawAlarm();drawView();
+},pace(10000,12000,15000,30000));
+job('tops',async()=>{await pullTops();drawView()},()=>300000);
+job('list',async()=>{await pullList();drawView()},()=>300000);
+/* The first channel's own text names the moderation log. Only the owner can change that text. */
+const LOG=/^운영 기록: (\d+)$/m;
+async function point(){
+  const i=toIssue(await call('issue_read',{method:'get',...at(ROOM.rooms[0][0])})),n=low(i.user?.login)===low(ROOM.owner)?+(LOG.exec(i.body??'')?.[1]??0):0;
+  if(n!==log.n){log.n=n;log.segs=[n];log.pages.clear();log.last=0}logOff=!n;return i;
+}
+const FULL=1000;let logTick=0,rolling=false;
+job('log',async()=>{
+  if(!log.n||++logTick%(total(log)>FULL-100?1:3)===0)await point();
+  if(logOff){logOk=false;drawAll();return}
+  await pull(log);logOk=true;S=fold(items(log),ROOM.owner);drawAll();if(boss()&&total(log)>=FULL)await roll();
+},()=>logOff?120000:300000);
+async function roll(){
+  if(rolling)return;rolling=true;
   try{
-    if(!me)me=await call('get_me',{});
-    const before=msgs(r).at(-1)?.id;
-    await refresh(r);
-    if(msgs(r).at(-1)?.id!==before)lastLive=Date.now();
-    fails=0;$('state').textContent='실시간 연결됨';
-    if(r===room())render();
-    wait=document.hidden?HIDDEN:Date.now()-lastLive<120000?FAST:SLOW;
-  }catch(e){
-    fails++;
-    if(FATAL.has(e.code)&&!msgs(r).length){if(r===room())note(WHY[e.code],true);busy=false;$('state').textContent='연결 안 됨';return}
-    $('state').textContent=FATAL.has(e.code)?WHY[e.code]:'다시 연결하는 중';
-    wait=Math.max(e.retryAfterMs??0,Math.min(60000,FAST*2**fails));
-  }
-  busy=false;
-  if(again){again=false;wait=0}
-  timer=setTimeout(tick,wait);
+    const n=await create('운영 기록','Cloudy의 제재, 임명, 게시판 기록. #'+log.n+'에서 이어짐. 방장과 운영진의 명령만 적용됨.');let seen1;
+    do{seen1=items(log).at(-1)?.id;for(const body of sum(fold(items(log),ROOM.owner)))await call('add_issue_comment',{...at(n),body});await pull(log)}while(items(log).at(-1)?.id!==seen1);
+    const i=await point();if(LOG.test(i.body))await call('issue_write',{method:'update',...at(ROOM.rooms[0][0]),title:i.title,body:i.body.replace(LOG,'운영 기록: '+n)});
+    await point();await pull(log);S=fold(items(log),ROOM.owner);sigs={};drawAll();
+  }finally{rolling=false}
 }
-let turn=0;
-async function peek(){ // unread dots: one other channel at a time
-  if(!mcp||!me||document.hidden||fails)return;
-  const o=[...rooms.values()].filter(r=>r!==room());if(!o.length)return;
-  const r=o[turn++%o.length];
-  try{const n=(await call('issue_read',{method:'get',...at(r.c.n)})).issue.comments??0;const seen=r.count??store.get('seen'+r.c.n,0);if(r!==room()&&n>seen){r.unread=true;nav()}}catch{}
-}
-setInterval(peek,20000);
+/* Near a move, look where the log is before writing to it. */
+const toLog=async body=>{if(total(log)>FULL-100)await point();await call('add_issue_comment',{...at(log.n),body})};
+let logOff=false;
+job('post',async()=>{const p=post;if(!p||view.k!=='post')return;await pull(p);if(p===post)drawPost()},()=>60000);
+const talkers=()=>{const n=new Set(items(chat).filter(m=>Date.now()-Date.parse(m.created_at)<600000).map(m=>m.user?.login)).size;return n?`최근 10분 동안 ${n}명`:'조용함. 먼저 말 걸어보기'};
 
-function note(t,retry){
-  const d=el('div','note');d.append(el('p','',t));
-  if(retry){const b=el('button','pri','다시 시도');b.type='button';b.onclick=()=>{note('연결 중');tick()};d.append(b)}
-  $('list').replaceChildren(d);sig='';
-}
-function nav(){
-  $('nav').replaceChildren(...ROOM.channels.map(c=>{const b=el('button','','# '+c.name);b.type='button';b.setAttribute('aria-current',c===cur);if(rooms.get(c.n).unread){const i=el('i');i.title='새 글';b.append(i)}b.onclick=()=>go(c);return b}));
-}
-function go(c){
-  room().draft=$('msg').value;cur=c;reply=null;showReply();
-  const r=room();r.unread=false;$('msg').value=r.draft;grow();
-  $('title').textContent='# '+c.name;$('topic').textContent=c.topic;nav();sig='';
-  msgs(r).length||r.pend.length?render(true):note(mcp?'대화 불러오는 중':'연결 중');
-  lastLive=Date.now();tick();
-}
-const hue=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%360;
+const when=t=>{const d=new Date(t),n=new Date;return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):d.toLocaleDateString('ko-KR',{month:'2-digit',day:'2-digit'}).replace(/\s/g,'').replace(/\.$/,'')};
+const PIC=/\[사진 (\d+)\]/g,bare=t=>t.replace(PIC,'(사진)').replace(/\s+/g,' ').trim();
 function rich(t){
-  const d=el('div','txt');let i=0;
-  for(const m of t.matchAll(/https:\/\/[^\s<>"']+/g)){d.append(t.slice(i,m.index));const a=el('a','',m[0]);a.href=m[0];a.target='_blank';a.rel='noopener noreferrer';d.append(a);i=m.index+m[0].length}
+  const d=h('div',{className:'txt'});let i=0;
+  for(const m of t.matchAll(/https:\/\/[^\s<>"']+|\[사진 (\d+)\]\n?|@[A-Za-z\d][A-Za-z\d-]{0,38}|@[^\s@]+/g)){
+    d.append(t.slice(i,m.index));i=m.index+m[0].length;
+    if(m[1])d.append(picture(+m[1]));else if(m[0][0]==='@'){
+      const a=m[0].slice(1),mine=me&&nick(me.login);
+      if(me&&low(a)===low(me.login))d.append(h('span',{className:'me'},'@'+mine));else if(me&&a.startsWith(mine))d.append(h('span',{className:'me'},'@'+mine),a.slice(mine.length));else d.append('@'+nick(a));
+    }
+    else d.append(h('a',{href:m[0],target:'_blank',rel:'noopener noreferrer'},m[0]));
+  }
   d.append(t.slice(i));return d;
 }
-const split=b=>{const m=/^> ([\w[\]-]+): (.*)\n\n([\s\S]*)$/.exec(b.replace(/\r/g,''));return m?{to:m[1],q:m[2],t:m[3]}:{t:b}};
-function row(m,prev){
-  const who=m.user?.login??'알 수 없음',when=new Date(m.created_at),b=split(m.body);
-  const same=prev&&prev.user?.login===who&&when-new Date(prev.created_at)<300000&&!b.q&&new Date(prev.created_at).toDateString()===when.toDateString();
-  const d=el('div','m'+(same?' same':''));d.dataset.id=m.id;
-  const av=el('span','av',who[0].toUpperCase());av.style.background=`hsl(${hue(who)} 55% 38%)`;d.append(av);
-  const w=el('div','who',who);if(m.author_association==='OWNER')w.append(el('em','','방장'));else if(/MEMBER|COLLABORATOR/.test(m.author_association))w.append(el('em','','관리자'));
-  w.append(el('small','',when.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})));d.append(w);
-  const box=el('div');if(b.q)box.append(el('div','q','↳ '+b.to+': '+b.q));box.append(rich(b.t));d.append(box);
-  const tools=el('div','tools');for(const k in EMO)if(m.reactions?.[k]){const x=el('button','',EMO[k]+' '+m.reactions[k]);x.type='button';x.onclick=()=>react(m,k);tools.append(x)}d.append(tools);
-  const acts=el('span','acts');
-  for(const k of ['+1','heart','laugh']){const x=el('button','',EMO[k]);x.type='button';x.setAttribute('aria-label',EMO[k]+' 반응');x.onclick=()=>react(m,k);acts.append(x)}
-  const re=el('button','','답장');re.type='button';re.onclick=()=>{reply={to:who,q:b.t.replace(/\s+/g,' ').slice(0,60)};showReply();$('msg').focus()};acts.append(re);
-  if(who!==me?.login){const mu=el('button','','숨김');mu.type='button';mu.title='이 사람 글을 나에게만 숨김';mu.onclick=()=>{muted.add(who);store.set('muted',[...muted]);render()};acts.append(mu)}
-  if(/^https:\/\/github\.com\//.test(m.html_url)){const a=el('a','','신고');a.href=m.html_url;a.target='_blank';a.rel='noopener noreferrer';a.title='GitHub에서 신고하거나 삭제';acts.append(a)}
-  d.append(acts);d.onclick=e=>{if(!e.target.closest('button,a')){const o=d.classList.contains('open');document.querySelectorAll('.m.open').forEach(x=>x.classList.remove('open'));d.classList.toggle('open',!o)}};
-  return d;
+/* A picture is a closed issue holding a small data URL, so the 3-second poll never carries it. */
+const pics=new Map;
+function loadPic(n){
+  if(!pics.has(n))pics.set(n,(async()=>{
+    const i=toIssue(await call('issue_read',{method:'get',...at(n)},{staleTime:HOUR,gcTime:HOUR}));
+    if(i.title!=='[사진]'||!/^data:image\/(webp|jpeg|png|gif);base64,[A-Za-z\d+/=]+$/.test(i.body?.trim()??''))throw 0;
+    const e=new Image;e.src=i.body.trim();await e.decode();return{src:e.src,w:e.naturalWidth,h:e.naturalHeight,who:i.user?.login,at:i.created_at};
+  })());
+  return pics.get(n);
 }
-let sig='';
-function render(force){
-  const r=room(),L=$('list'),all=msgs(r).filter(m=>!muted.has(m.user?.login));
-  if(r.count!=null)store.set('seen'+r.c.n,r.count);
-  const s=JSON.stringify([cur.n,all.map(m=>[m.id,m.updated_at,m.reactions?.total_count]),r.pend]);
-  const talkers=new Set(all.filter(m=>Date.now()-new Date(m.created_at)<600000).map(m=>m.user?.login)).size;
-  $('topic').textContent=cur.topic+(talkers?` · 최근 10분 ${talkers}명 대화`:'');
-  if(s===sig)return;sig=s;
-  const end=force||L.scrollHeight-L.scrollTop-L.clientHeight<80||!L.querySelector('.m'),top=L.scrollTop;
-  const out=[];let prev=null;
-  for(const m of all){const day=new Date(m.created_at).toDateString();if(!prev||new Date(prev.created_at).toDateString()!==day){out.push(el('div','day',new Date(m.created_at).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'})))}out.push(row(m,prev));prev=m}
-  for(const p of r.pend){const d=el('div','m pend');const b=el('div');b.append(rich(split(p.body).t));d.append(b);
-    if(p.err){const e=el('div','err',p.err+' ');const x=el('button','','다시 보내기');x.type='button';x.onclick=()=>{p.err='';deliver(r,p)};const y=el('button','','지우기');y.type='button';y.onclick=()=>{r.pend=r.pend.filter(q=>q!==p);render()};e.append(x,y);d.append(e)}
-    out.push(d)}
-  if(!out.length){note('아직 아무도 말을 안 했음. 첫 마디를 남겨보면 됨.');sig=s;return}
-  L.replaceChildren(...out);L.scrollTop=end?L.scrollHeight:top;
+function picture(n){
+  const b=btn('pic','사진 불러오는 중',null);
+  loadPic(n).then(p=>{
+    if(barred(S,'p'+n,p.who,p.at)||mute.has(p.who)){b.textContent='가려진 사진';return}
+    b.setAttribute('aria-label',nick(p.who)+'의 사진 크게 보기');b.replaceChildren(h('img',{src:p.src,width:p.w,height:p.h,alt:''}));b.onclick=()=>show(h('img',{src:p.src,alt:nick(p.who)+'의 사진'}),btn('line','닫기',shut))&$('dlg').classList.add('wide');if(stuck)toEnd();
+  }).catch(()=>{pics.delete(n);b.textContent='사진을 볼 수 없음. 눌러서 다시 시도';b.onclick=()=>b.replaceWith(picture(n))});
+  return b;
 }
-async function deliver(r,p){
-  render(true);
-  try{await call('add_issue_comment',{...at(r.c.n),body:p.body});lastLive=Date.now()}
-  catch(e){
-    // The write may have gone through, so look before offering a resend.
-    try{await refresh(r)}catch{}
-    if(r.pend.includes(p))p.err=e.code==='approval_required'?'쓰기를 허용해야 보낼 수 있음.':e.code==='tool_error'?'GitHub이 거절했음: '+String(e.message).slice(0,120):'전송이 확인되지 않음.';
-    render(true);return;
+const asUrl=b=>new Promise((y,n)=>{const r=new FileReader;r.onload=()=>y(r.result);r.onerror=n;r.readAsDataURL(b)});
+/* Redrawing also drops the place and device a photo carries. */
+async function shrink(file){
+  if(file.type==='image/gif'&&file.size<44000)return asUrl(file);
+  const b=await createImageBitmap(file);
+  for(const [side,q] of [[1280,.8],[1280,.6],[1024,.6],[800,.6],[800,.4],[640,.45],[480,.45],[360,.35],[240,.3]]){
+    const k=Math.min(1,side/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,b.width*k|0);c.height=Math.max(1,b.height*k|0);const x=c.getContext('2d');
+    x.drawImage(b,0,0,c.width,c.height);let u=c.toDataURL('image/webp',q);
+    if(!u.startsWith('data:image/webp')){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);u=c.toDataURL('image/jpeg',q)}
+    if(u.length<62000)return u;
   }
-  tick();
+  throw 0;
 }
-async function react(m,k){try{await call('add_issue_comment',{...at(cur.n),comment_id:m.id,reaction:k});lastLive=Date.now();tick()}catch(e){warn('반응을 남기지 못했음: '+(WHY[e.code]&&e.code!=='tool_error'?WHY[e.code]:'잠시 뒤 다시 누르면 됨'))}}
-function warn(t){$('warn').textContent=t;clearTimeout(warn.t);warn.t=setTimeout(()=>$('warn').textContent='',5000)}
-function showReply(){$('re').hidden=!reply;if(reply)$('re').firstChild.textContent=`${reply.to}에게 답장: ${reply.q}`}
-function grow(){const t=$('msg');t.style.height='46px';t.style.height=Math.min(150,t.scrollHeight+2)+'px'}
-$('re').lastChild.onclick=()=>{reply=null;showReply()};
-$('msg').oninput=()=>{grow();room().draft=$('msg').value;store.set('draft'+cur.n,$('msg').value)};
-$('msg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('form').requestSubmit()}};
-$('form').onsubmit=e=>{
-  e.preventDefault();const t=$('msg').value.trim();if(!t)return;
-  if(!mcp||!me)return warn('아직 연결되지 않았음.');
-  if(Date.now()-lastSend<1000)return warn('조금만 천천히 보내면 됨.');
-  lastSend=Date.now();
-  // A zero-width space after @ keeps chat from notifying GitHub users.
-  const safe=t.replace(/@(?=[a-z\d])/gi,'@\u200b'),r=room();
-  const p={body:reply?`> ${reply.to}: ${reply.q.replace(/@(?=[a-z\d])/gi,'@\u200b')}\n\n${safe}`:safe,after:msgs(r).at(-1)?.id??0,err:''};
-  r.pend.push(p);r.draft='';$('msg').value='';store.set('draft'+cur.n,'');reply=null;showReply();grow();deliver(r,p);
+async function attach(ta,file,b){
+  if(!file||busyUp)return;if(!file.type.startsWith('image/'))return warn('사진 파일만 넣을 수 있음.');if(!may(true))return;
+  busyUp=1;b.disabled=true;b.textContent='…';
+  try{
+    let u;try{u=await shrink(file)}catch{return warn('이 사진은 읽을 수 없음.')}
+    const n=await create('[사진]',u);call('issue_write',{method:'update',...at(n),state:'closed'}).catch(()=>{});
+    const s=ta.selectionStart??ta.value.length,l=ta.value.slice(0,s);ta.value=l+(l&&!/\s$/.test(l)?'\n':'')+`[사진 ${n}]\n`+ta.value.slice(s);ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus();
+  }catch(e){warn('사진을 올리지 못했음. '+why(e))}finally{busyUp=0;b.disabled=false;b.textContent='+'}
+}
+function camera(ta){
+  const f=h('input',{type:'file',accept:'image/*',hidden:true}),b=btn('btn add','+',()=>f.click(),{'aria-label':'사진 넣기',title:'사진 넣기'});f.onchange=()=>{attach(ta,f.files[0],b);f.value=''};
+  ta.addEventListener('paste',e=>{const x=[...e.clipboardData?.files??[]].find(x=>x.type.startsWith('image/'));if(x){e.preventDefault();attach(ta,x,b)}});
+  ta.addEventListener('dragover',e=>e.preventDefault());ta.addEventListener('drop',e=>{const x=e.dataTransfer?.files?.[0];if(x){e.preventDefault();attach(ta,x,b)}});
+  return[f,b];
+}
+const split=b=>{const m=/^> ([\w[\]-]+): (.*)\n\n([\s\S]*)$/.exec(b.replace(/\r/g,''));return m?{to:m[1],q:m[2],t:m[3]}:{t:b}};
+const seen=f=>items(f).filter(m=>m.body!==GONE&&!barred(S,'c'+m.id,m.user?.login,m.created_at)&&!mute.has(m.user?.login));
+const EMO={'+1':'👍',laugh:'😄',heart:'❤️',hooray:'🎉',eyes:'👀',confused:'😕','-1':'👎'};
+const clock=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+async function react(f,id,k){if(!may(true))return;try{await call('add_issue_comment',{...at(issueOf(f,id)),comment_id:id,reaction:k});await fresh(f,id);redraw()}catch(e){warn(why(e))}}
+const redraw=()=>{sigs.chat=sigs.post=0;drawChat();if(view.k==='post')drawPost()};
+const forMe=(m,b)=>me&&m.user?.login!==me.login&&(low(b.to)===low(me.login)||S.nicks.has(low(me.login))&&b.t.includes('@'+nick(me.login))||new RegExp('@'+me.login+'(?![\\w-])','i').test(b.t));
+function say(f,m,prev){
+  const b=split(m.body),w=m.user?.login??'알 수 없음',same=prev&&prev.user?.login===w&&!b.q&&Date.parse(m.created_at)-Date.parse(prev.created_at)<300000;
+  return h('div',{className:'say'+(same?' same':'')+(forMe(m,b)?' hey':'')},btn('more','⋯',()=>menu({key:'c'+m.id,id:m.id,who:w,text:b.t,raw:m.body,url:m.html_url,f}),{'aria-label':nick(w)+'의 글 메뉴'}),h('div',{className:'who'},nick(w),h('time',{},(f===post?when:clock)(m.created_at)+(m.updated_at!==m.created_at?' 고침':''))),b.q&&h('div',{className:'q'},`${nick(b.to)}: ${bare(b.q)}`),rich(b.t),
+    h('div',{className:'rx'},...Object.keys(EMO).filter(k=>m.reactions?.[k]).map(k=>btn('',EMO[k]+' '+m.reactions[k],()=>react(f,m.id,k)))));
+}
+const ghosts=(f,draw)=>f.pend.map(p=>h('div',{className:'say'+(p.err?' pend':'')},h('div',{className:'who'},nick(me?.login),h('time',{},p.err||p.id?'':'보내는 중')),rich(split(p.body).t),p.err&&h('div',{className:'err'},p.err,btn('','다시 보내기',()=>deliver(f,p,draw)),btn('','지우기',()=>{f.pend=f.pend.filter(x=>x!==p);draw()}))));
+const same=(k,v)=>{v=JSON.stringify(v);if(sigs[k]===v)return true;sigs[k]=v;return false};
+const mark=f=>[f.n,first(f),seen(f).map(m=>[m.id,m.updated_at,m.reactions]),f.pend,[...S.nicks],me?.login];
+/* Messages that did not change keep their element, so selections, focus and pictures survive a poll. */
+const el=(f,k,sg,make)=>{const c=f.els.get(k);if(c?.sg===sg)return c.e;const e=make();f.els.set(k,{sg,e});return e};
+function lay(L,want){want.forEach((e,i)=>{if(L.children[i]!==e)L.insertBefore(e,L.children[i]??null)});while(L.children.length>want.length)L.lastChild.remove()}
+function talk(f,draw,days){
+  const out=[];let prev,day;
+  if(f.pages.size&&first(f)>1)out.push(el(f,'old','',()=>btn('line','지난 글 더 보기',async e=>{const b=e?.currentTarget??f.els.get('old').e;if(b.disabled)return;b.disabled=true;if(f===chat)stuck=false;try{await older(f);draw()}catch(x){warn(why(x))}b.disabled=false})));
+  for(const m of seen(f)){
+    const d=new Date(m.created_at).toDateString();if(days&&d!==day){day=d;prev=null;out.push(el(f,'d'+d,'',()=>h('div',{className:'day'},new Date(m.created_at).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'}))))}
+    out.push(el(f,m.id,JSON.stringify([m.body,m.updated_at,m.reactions,prev?.id,nick(m.user?.login),nick(split(m.body).to),/@/.test(m.body)&&[...S.nicks],new Date().getDate()]),()=>say(f,m,prev)));if(days)prev=m;
+  }
+  return[...out,...ghosts(f,draw)];
+}
+/* A window left open for days keeps only the latest pages. */
+function trim(f){while(f.pages.size>4)f.pages.delete(first(f));if(f.els.size>1500)for(const [k,c] of f.els)if(!c.e.isConnected)f.els.delete(k)}
+let stuck=true;const toEnd=()=>{const L=$('talk');L.scrollTop=L.scrollHeight};
+function drawChat(force){
+  if(!ready)return;if(same('chat',mark(chat))&&!force)return;
+  const L=$('talk'),box=L.getBoundingClientRect().top,in1=[...L.querySelectorAll('.say')].map(e=>[e,e.getBoundingClientRect()]).filter(([,r])=>r.bottom>box).slice(0,9).map(([e,r])=>[e,r.top]);
+  lay(L,talk(chat,drawChat,true));if(!L.firstChild)L.append(h('p',{className:'note'},chat.last?'아직 아무 말도 없음.':'불러오는 중'));
+  if(stuck||force){toEnd();stuck=true}else{const k=in1.find(([e])=>e.isConnected);if(k)L.scrollTop+=k[0].getBoundingClientRect().top-k[1]}
+  sawChat();
+}
+function sawChat(){
+  if(!chat.last)return;
+  const l=seen(chat),last=l.at(-1)?.id??0;const on=!!$('talk').offsetParent&&!document.hidden;if(stuck&&on||!chat.newest)chat.newest=last;const n=l.filter(m=>m.id>chat.newest).length;$('jump').hidden=!n;$('jump').textContent=`새 채팅 ${n}개 ↓`;document.querySelector('[data-p=chat]').textContent=n?'채팅 '+n:'채팅';
+  if(chat.issue&&on){const c=Math.max(roomCount(chat.n)??0,(chat.last/1000|0)*10000+total(chat));if(c!==store.get('room'+chat.n,-1))store.set('room'+chat.n,c)}
+}
+$('talk').onscroll=()=>{const L=$('talk');stuck=L.scrollHeight-L.scrollTop-L.clientHeight<90;if(stuck&&!$('jump').hidden)sawChat();if(L.scrollTop<60&&chat.last&&first(chat)>1&&L.scrollHeight>L.clientHeight)chat.els.get('old')?.e.click()};
+$('jump').onclick=()=>{toEnd();stuck=true;sawChat()};
+function drawRooms(){
+  const r=rooms();if(!r.has(chat.n)&&r.size)return enter1([...r.keys()][0]);
+  const l=[...r].map(([n,t])=>{const c=roomCount(n);if(c!=null&&store.get('room'+n,null)===null)store.set('room'+n,c);return[n,t,n!==chat.n&&c>store.get('room'+n,0)]});if(same('rooms',[l,chat.n]))return;
+  $('rooms').replaceChildren(...l.map(([n,t,x])=>btn(x?'new':'','#'+t,()=>enter1(n),{'aria-current':String(n===chat.n),...(x&&{'aria-label':t+', 새 글 있음'})})));
+}
+function enter1(n){if(n===chat.n)return;chat=roomFeed(n);chat.newest=0;stuck=true;if(reply?.f!==post)reply=null;drawReply();$('talk').replaceChildren();sigs.chat=0;store.set('room',n);$('state').textContent='불러오는 중';drawRooms();drawChat(true);lastLive=Date.now();run('chat')}
+const mineNew=()=>me?rows().filter(p=>p.user?.login===me.login&&p.comments>(store.get('seen',{})[p.number]??0)):[];
+function drawAlarm(){const l=mineNew(),n=l.reduce((a,p)=>a+p.comments-(store.get('seen',{})[p.number]??0),0);$('alarm').hidden=!n;$('alarm').textContent=`내 글에 새 댓글 ${n}개`;$('alarm').onclick=()=>open(l[0].number)}
+function drawStops(){
+  const b=boards();if(board!==ALL&&!b.has(board))board=ALL;
+  $('office').hidden=!mod();if(view.k==='office'&&ready&&!mod())view={k:'list'};const off=view.k==='office';if(same('stops',[[...b],board,off]))return;
+  $('stops').replaceChildren(...[ALL,...b.keys()].map(n=>btn('stop',n,()=>go({k:'list'},n),{'aria-current':String(!off&&n===board)})));
+  $('bt').textContent=off?'운영실':board===ALL?'전체':board;$('bd').textContent=off?'운영진에게만 보임':board===ALL?'모든 게시판의 새 글':b.get(board);
+}
+function drawAll(){drawStops();drawRooms();drawAlarm();drawChat();drawView();if(view.k==='post')drawPost()}
+function go(v,b=board){if(view.k==='write')keep();if(reply&&reply.f===post)reply=null;if(v.k!=='list'||view.k!=='list')$('view').replaceChildren();if(b!==board){find='';hits=new Set;$('q')&&($('q').value='')}view=v;board=b;sigs={};if(v.k!=='post')post=null;document.body.dataset.pane='mid';dock();drawAll();$('view').scrollTop=0;lastLive=Date.now()}
+const note=(t,...k)=>h('div',{className:'note'},t,...k);
+function drawView(){
+  const V=$('view');$('write').hidden=view.k==='write'||view.k==='office';
+  if(view.k==='list'){
+    if(!list.ok||!ready){const e=jobs.list.err;V.replaceChildren(note(!start.done?'연결 중':!mcp?'이 화면에서는 GitHub 커넥터를 쓸 수 없음. "친구 부르기"의 문장으로 내 계정에 만들면 참여할 수 있음.':start.err?why(start.err):e?why(e):'글 불러오는 중',(e||start.err)&&btn('btn','다시 시도',()=>me?run('list'):hello())));sigs.view=0;return}
+    if(!V.querySelector('#rows')){
+      const t=(k,s)=>btn('',s,()=>{tab=k;if(k==='best')run('tops');drawView()},{'data-t':k}),q=h('input',{id:'q',type:'search',maxLength:60,placeholder:'찾기',value:find,oninput:e=>{find=e.target.value.trim();hits=new Set;drawView();clearTimeout(search.t);search.t=setTimeout(()=>search().catch(x=>warn(why(x))),700)}});q.setAttribute('aria-label','글 찾기, @닉네임으로 쓴 사람 찾기');
+      V.replaceChildren(h('div',{className:'tabs'},t('all','전체글'),t('best','개념글'),q),h('div',{id:'rows'}));sigs.view=0;
+    }
+    V.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===tab)));
+    const r=rows().filter(p=>(board===ALL||p.board===board)&&matches(p)&&(tab==='all'||isBest(p.number))),up=find?[]:r.filter(p=>S.pin.has('p'+p.number)),o=[...up,...r.filter(p=>!up.includes(p))];
+    if(same('view',[board,tab,find,o.map(p=>[p.number,p.title,p.comments,read.has(p.number),tops.get(p.number)?.up,nick(p.user?.login)]),up.length,list.more,new Date().toDateString()]))return;
+    const top=V.scrollTop;
+    $('rows').replaceChildren(...o.map(p=>h('button',{type:'button',className:'post'+(read.has(p.number)?' read':''),onclick:()=>open(p.number)},h('span',{className:'t'},S.pin.has('p'+p.number)&&h('span',{className:'plate pin'},'공지'),board===ALL&&h('span',{className:'plate'},p.board),h('b',{},p.name),p.comments?h('i',{},p.comments):null),h('small',{},tops.get(p.number)?.up?'추천 '+tops.get(p.number).up:''),h('small',{},nick(p.user?.login)),h('time',{},when(p.created_at)))),
+      !o.length&&note(find?'찾은 글이 없음.':tab==='best'?`아직 개념글이 없음. 추천이 비추보다 ${ROOM.best}개 많거나 운영진이 고르면 올라옴.`:'아직 글이 없음. 첫 글을 남겨보기.')||'',
+      list.more?btn('line','지난 글 더 보기',async e=>{e.target.disabled=true;try{await pullList(true)}catch(x){warn(why(x))}sigs.view=0;drawView()},{style:'margin:14px 20px'}):'');
+    V.scrollTop=top;
+  }else if(view.k==='write'){if(!$('wt'))drawWrite()}
+  else if(view.k==='office')drawOffice();
+}
+function open(n){if(reply?.f===post)reply=null;read.add(n);store.set('read',[...read].slice(-800));post=feed(n);go({k:'post',n});$('view').replaceChildren(note('글 불러오는 중'));run('post')}
+function drawPost(){
+  const f=post,i=f?.issue;if(!i)return;const V=$('view'),row=list.rows.get(i.number),m=/^\[([^\]]+)\] ([\s\S]+)$/.exec(i.title)??[,ALL,i.title],w=i.user?.login,key='p'+i.number;
+  if(barred(S,key,w,i.created_at)&&!mod()||i.state==='closed'){V.replaceChildren(note('지워졌거나 가려진 글임.',btn('btn','목록으로',()=>go({k:'list'}))));return}
+  if(V.firstChild?.dataset?.n!==String(i.number)||V.firstChild.dataset.v!==i.title+i.body){
+    const ta=h('textarea',{id:'cm',maxLength:3000,placeholder:'댓글',value:store.get('cm'+i.number,''),oninput:e=>store.set('cm'+i.number,e.target.value),onkeydown:enter});ta.setAttribute('aria-label','댓글 입력');
+    const vote=(k,t)=>h('button',{type:'button',id:'v'+k,onclick:async e=>{e.currentTarget.disabled=true;try{await call('add_issue_comment',{...at(i.number),reaction:k});f.issue=toIssue(await call('issue_read',{method:'get',...at(i.number)}));drawPost()}catch(x){warn(why(x))}}},t);
+    V.replaceChildren(h('article',{'data-n':String(i.number),'data-v':i.title+i.body},btn('line','← 목록',()=>go({k:'list'}),{style:'padding:0;margin-top:-12px'}),h('h3',{},m[2]),h('div',{className:'meta'},h('span',{className:'plate'},m[1]),h('span',{className:'who'},nick(w)),h('time',{},new Date(i.created_at).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})),btn('line','글 메뉴',()=>menu({key,n:i.number,who:w,text:m[2],raw:i.body??'',url:i.html_url,board:m[1]}))),
+      rich(i.body??''),h('div',{className:'vote'},vote('+1','추천'),vote('-1','비추')),h('h4',{id:'cc'}),h('div',{id:'cl'}),
+      h('div',{className:'re',id:'pre',hidden:true}),h('form',{className:'cw',onsubmit:e=>{e.preventDefault();if(send(f,ta.value,drawPost,quote(f))){ta.value='';store.set('cm'+i.number,'');reply=null;drawReply()}}},...camera(ta),ta,h('button',{className:'btn'},'등록'))));sigs.post=0;drawReply();
+  }
+  $('v+1').textContent='추천 '+(i.reactions?.['+1']??0);$('v-1').textContent='비추 '+(i.reactions?.['-1']??0);
+  if(same('post',mark(f)))return;
+  const sum1=total(f),sn=store.get('seen',{});if(sn[i.number]!==sum1){sn[i.number]=sum1;store.set('seen',Object.fromEntries(Object.entries(sn).slice(-600)));if(row)row.comments=sum1;drawAlarm()}
+  $('cc').textContent='댓글 '+(first(f)>1?sum1:seen(f).length);lay($('cl'),talk(f,drawPost));
+}
+const enter=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.target.form.requestSubmit()}};
+function may(free){
+  if(!mcp||!me){warn('아직 연결되지 않았음.');return false}
+  const b=banned(S,me.login);if(b){warn((b.to===Infinity?'영구 차단된 계정임.':new Date(b.to).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})+'까지 글을 쓸 수 없음.')+(b.why?' 사유: '+b.why:''));return false}
+  if(free)return true;if(Date.now()-lastSend<1000){warn('조금만 천천히.');return false}lastSend=Date.now();return true;
+}
+function send(f,t,draw,pre=''){t=t.trim();if(!t||busyUp&&warn('사진이 다 올라간 뒤에 보내야 함.')!==0||!may())return false;const p={body:pre+t,after:items(f).at(-1)?.id??0,err:''};f.pend.push(p);deliver(f,p,draw);return true}
+const keep=()=>{if($('wt'))store.set('draft',{t:$('wt').value,b:$('wb').value})};
+function drawWrite(){
+  const d=store.get('draft',{}),wb=h('textarea',{id:'wb',maxLength:20000,value:d.b??''}),sel=h('select',{id:'ws'},...[...boards().keys()].map(n=>h('option',{value:n,selected:n===board},n)));
+  $('view').replaceChildren(h('form',{className:'wr',oninput:keep,onsubmit:async e=>{
+    e.preventDefault();const t=$('wt').value.trim().replace(/\s+/g,' '),b=$('wb').value.trim();if(!t)return warn('제목을 적어야 함.');if(!may())return;
+    const go1=e.submitter;if(busyUp)return warn('사진이 다 올라간 뒤에 올려야 함.');go1.disabled=true;const title=`[${sel.value}] ${t}`,t0=Date.now();
+    const done=()=>{$('wt').value=$('wb').value='';keep();go({k:'list'},sel.value)};
+    try{await create(title,b||'내용 없음');try{await pullList()}catch{}done()}
+    catch(x){try{await pullList()}catch{}if([...list.rows.values()].some(p=>p.title===title&&p.user?.login===me.login&&Date.parse(p.created_at)>t0-60000))done();else{warn(why(x));go1.disabled=false}}
+  }},h('label',{},'게시판',sel),h('label',{},'제목',h('input',{id:'wt',maxLength:80,value:d.t??''})),h('label',{},'내용',wb),h('div',{},h('button',{className:'btn'},'올리기'),...camera(wb),btn('line','그만두기',()=>go({k:'list'})))));
+}
+/* Moderation */
+async function order(...cmds){
+  if(!logOk){warn(logOff?'운영실에서 관리 기능을 먼저 켜야 함.':'운영 기록을 아직 못 읽어서 처리할 수 없음.');return false}
+  try{for(const c of cmds)await toLog(c);await pull(log);S=fold(items(log),ROOM.owner);sigs={};drawAll();return true}
+  catch(e){warn('처리가 확인되지 않음. 운영실에서 기록을 확인해야 함. '+why(e));run('log');return false}
+}
+async function setUp(b){
+  b.disabled=true;try{
+    const one=ROOM.rooms[0][0],i=toIssue(await call('issue_read',{method:'get',...at(one)}));
+    if(!LOG.test(i.body??'')){const n=await create('운영 기록','Cloudy의 제재, 임명, 게시판 기록. 방장과 운영진의 명령만 적용됨.');await call('issue_write',{method:'update',...at(one),title:i.title,body:(i.body??'').trim()+'\n\n운영 기록: '+n})}
+    log.n=0;sigs={};run('log');
+  }catch(e){warn('켜지 못했음. '+why(e));b.disabled=false}
+}
+const show=(...k)=>{$('dlg').className='';$('dl').replaceChildren(...k.filter(Boolean));if(!$('dlg').open)$('dlg').showModal()},shut=()=>$('dlg').close();
+const act=(t,f,bad)=>btn('act'+(bad?' bad':''),t,f);
+function menu(x){
+  const mine=me&&x.who===me.login,rk=rank(x.who),can=mod()&&!mine&&rk!=='방장'&&(boss()||!rk),flip=(set,on,off,c)=>act(S[set].has(x.key)?off:on,()=>{shut();order((S[set].has(x.key)?'/un':'/')+c+' '+x.key)});
+  show(h('h3',{},full(x.who)),h('p',{className:'q'},bare(x.text).slice(0,80)),
+    x.id&&h('div',{className:'rx'},...Object.entries(EMO).map(([k,t])=>btn('',t,()=>{shut();react(x.f,x.id,k)},{'aria-label':k}))),
+    x.f&&act('답장',()=>{reply={f:x.f,to:x.who,q:bare(x.text).slice(0,60)};shut();drawReply();(x.f===post?$('cm'):$('msg')).focus()}),
+    mine&&act('고치기',()=>fix(x)),mine&&act('내 글 지우기',()=>erase(x),true),
+    mod()&&x.n&&flip('pin','공지로 올리기','공지에서 내리기','pin'),mod()&&x.n&&act(isBest(x.n)?'개념글에서 내리기':'개념글로 올리기',()=>{shut();order((isBest(x.n)?'/unbest ':'/best ')+x.key)}),
+    can&&act('글 삭제',()=>{shut();order('/hide '+x.key).then(ok=>ok&&x.n&&go({k:'list'}))},true),can&&act('강퇴 또는 차단',()=>ban(x.who),true),can&&S.nicks.has(low(x.who))&&act('닉네임 초기화',()=>{shut();order('/unnick '+x.who)}),
+    act('이 사람 글 보기',()=>{shut();go({k:'list'},ALL);find='@'+nick(x.who);if($('q'))$('q').value=find;drawView();search().catch(e=>warn(why(e)))}),
+    !mine&&!mod()&&logOk&&act('신고',()=>report(x),true),
+    !mine&&act('이 사람 글 나에게만 숨기기',()=>{mute.add(x.who);store.set('mute',[...mute]);shut();sigs={};drawAll()}),
+    (!mine||boss())&&/^https:\/\/github\.com\//.test(x.url??'')&&h('a',{className:'line',href:x.url,target:'_blank',rel:'noopener noreferrer',style:'padding:10px 0;color:inherit'},boss()?'GitHub에서 완전히 지우기':'GitHub에서 신고'),
+    btn('line','닫기',shut,{style:'padding:0'}));
+}
+function erase(x){show(h('h3',{},'내 글을 지울까?'),h('p',{},'Cloudy에서는 바로 사라짐. GitHub의 수정 기록에는 원문이 남을 수 있음.'),btn('btn','지우기',async()=>{shut();try{
+  if(x.n){await call('issue_write',{method:'update',...at(x.n),title:`[${x.board}] ${GONE}`,body:GONE,state:'closed',state_reason:'not_planned'});list.rows.delete(x.n);go({k:'list'})}
+  else{await call('update_issue_comment',{...at(),comment_id:x.id,body:GONE});await fresh(x.f,x.id);redraw()}}catch(e){warn(why(e))}}),btn('line','취소',shut))}
+function fix(x){
+  const b=split(x.raw),t=x.n&&h('input',{maxLength:80,value:x.text}),a=h('textarea',{maxLength:x.n?20000:x.f===chat?1000:3000,value:x.n?x.raw:b.t,style:'min-height:'+(x.n?220:90)+'px'});t&&t.setAttribute('aria-label','제목');a.setAttribute('aria-label','내용');
+  show(h('h3',{},'고치기'),t,a,btn('btn','저장',async e=>{
+    const v=a.value.trim(),n=t&&t.value.trim().replace(/\s+/g,' ');if(t?!n:!v)return;if(!may(true))return;const s=e.currentTarget;s.disabled=true;
+    try{
+      if(x.n){await call('issue_write',{method:'update',...at(x.n),title:`[${x.board}] ${n}`,body:v||'내용 없음'});if(post?.n===x.n)post.issue=toIssue(await call('issue_read',{method:'get',...at(x.n)}));const r=list.rows.get(x.n);if(r)addRow({...r,title:`[${x.board}] ${n}`})}
+      else{await call('update_issue_comment',{...at(),comment_id:x.id,body:(b.q?`> ${b.to}: ${b.q}\n\n`:'')+v});await fresh(x.f,x.id)}
+      shut();redraw();
+    }catch(y){warn(why(y));s.disabled=false}
+  }),btn('line','취소',shut));a.focus();
+}
+function report(x){
+  const r=h('input',{maxLength:80,placeholder:'이유'});r.setAttribute('aria-label','신고 이유');
+  show(h('h3',{},nick(x.who)+'의 글 신고'),h('p',{},'운영진에게 전해짐. 신고한 사람의 아이디도 남음.'),r,btn('btn','신고',async()=>{if(!may())return;shut();try{await toLog(`/report ${x.key} ${x.n??issueOf(x.f,x.id)} ${bare(r.value)}`.trim());warn('신고했음.')}catch(e){warn(why(e))}}),btn('line','취소',shut));
+}
+function ban(who){
+  const sel=h('select',{},...[['1','강퇴 (1시간)'],['24','1일'],['168','7일'],['720','30일'],['forever','영구차단']].map(([v,t])=>h('option',{value:v},t))),r=h('input',{maxLength:80,placeholder:'사유 (모두에게 공개)'}),all=h('input',{type:'checkbox'}),lab=h('label',{className:'check',hidden:true},all,'지금까지 쓴 글도 모두 숨기기');
+  r.setAttribute('aria-label','사유');sel.setAttribute('aria-label','기간');sel.onchange=()=>{lab.hidden=sel.value!=='forever'};
+  show(h('h3',{},full(who)+' 제재'),sel,r,lab,btn('btn','적용',()=>{const f=sel.value==='forever';shut();order(`/ban ${who} ${f?'forever':new Date(Date.now()+sel.value*HOUR).toISOString()} ${f&&all.checked?'all':'new'} ${r.value.replace(/\s+/g,' ').trim()}`.trim()).then(ok=>ok&&f&&boss()&&show(h('h3',{},'Cloudy에서 차단됐음'),h('p',{},'GitHub에서도 차단하면 저장소에 직접 쓰는 것까지 막힘.'),h('a',{className:'line',href:'https://github.com/settings/blocked_users',target:'_blank',rel:'noopener noreferrer',style:'padding:10px 0;color:inherit'},'GitHub 차단 목록 열기'),btn('btn','닫기',shut)))}),btn('line','취소',shut));
+}
+const KO={ban:'제재',unban:'제재 해제',hide:'글 삭제',unhide:'삭제 취소',pin:'공지 등록',unpin:'공지 해제',best:'개념글 등록',unbest:'개념글 해제',op:'운영진 임명',deop:'운영진 해임',board:'게시판 추가',unboard:'게시판 폐쇄',room:'채널 추가',unroom:'채널 폐쇄',clear:'신고 넘김',unnick:'닉네임 초기화',next:'채널 이어짐'};
+function drawOffice(){
+  if(same('office',[S.log,[...S.reports].map(([k,r])=>[k,r.who.size]),[...S.nicks],logOff,logOk,mod(),boss(),[...S.ops]]))return;const now=Date.now(),B=[...S.bans].filter(([,b])=>now<b.to||b.all);
+  const add=(ph,f)=>{const i=h('input',{placeholder:ph,maxLength:60});i.setAttribute('aria-label',ph);return h('form',{className:'cw',onsubmit:e=>{e.preventDefault();const v=i.value.trim();if(v)f(v)}},i,h('button',{className:'btn'},'추가'))};
+  const li=(t,s,b)=>h('li',{},h('span',{},t,' ',h('small',{},s)),b);
+  $('view').replaceChildren(h('div',{className:'adm'},logOff?note('관리 기능이 꺼져 있음. 켜면 삭제, 차단, 임명, 신고가 작동함.',boss()&&h('p',{},'방의 GitHub 저장소에 공개 기록용 글이 하나 생김.'),boss()&&btn('btn','관리 기능 켜기',e=>setUp(e.currentTarget))):!logOk&&note('운영 기록을 읽지 못했음. 제재가 적용되지 않은 상태임.'),
+    mod()&&S.reports.size>0&&[h('h3',{},'신고'),h('ul',{},...[...S.reports].sort((a,b)=>b[1].who.size-a[1].who.size).map(([k,r])=>h('li',{},h('span',{},(k[0]==='p'?'글 ':'댓글 ')+r.n+' ',h('small',{},`${r.who.size}명${r.why?' · '+r.why:''}`)),k[0]==='p'||!isChat(r.n)?btn('line','보기',()=>open(r.n)):h('a',{className:'line',style:'line-height:36px',href:`https://github.com/${ROOM.owner}/${ROOM.repo}/issues/${r.n}#issuecomment-${k.slice(1)}`,target:'_blank',rel:'noopener noreferrer'},'보기'),btn('line','삭제',()=>order('/hide '+k)),btn('line','넘기기',()=>order('/clear '+k)))))],
+    h('h3',{},'제재 중'),h('ul',{},B.length?B.map(([k,b])=>li(full(b.name),(b.to===Infinity?'영구':new Date(b.to).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})+'까지')+(b.why?' · '+b.why:''),mod()&&btn('line','해제',()=>order('/unban '+k)))):li('없음','')),
+    h('h3',{},'운영진'),h('ul',{},li(full(ROOM.owner),'방장'),...[...S.ops].map(o=>li(full(o),'운영',boss()&&btn('line','해임',()=>order('/deop '+o))))),boss()&&add('GitHub 아이디',v=>/^[a-z\d-]{1,39}$/i.test(v)?order('/op '+v):warn('GitHub 아이디 형식이 아님.')),
+    h('h3',{},'게시판'),h('ul',{},...[...boards()].map(([n,d])=>li(n,d,boss()&&btn('line','폐쇄',()=>order('/unboard '+n))))),boss()&&add('이름 | 설명',v=>/[[\]]/.test(v)?warn('대괄호는 쓸 수 없음.'):order('/board '+v)),
+    h('h3',{},'채팅 채널'),h('ul',{},...[...rooms()].map(([n,t])=>li('#'+t,'',boss()&&n!==ROOM.rooms[0][0]&&btn('line','폐쇄',()=>order('/unroom '+n))))),boss()&&add('채널 이름',async v=>{if(!logOk)return order('');try{const n=await create('# '+v,'Cloudy 채팅 채널');await order('/room '+n+' '+v)}catch(e){warn(why(e))}}),
+    h('h3',{},'운영 기록'),h('ul',{},S.log.length?S.log.slice(-60).reverse().map(l=>li(KO[l.c],`${l.rest} · ${l.by} · ${when(l.at)}`,mod()&&l.c==='hide'&&S.hide.has(l.rest.split(' ')[0])&&btn('line','되돌리기',()=>order('/unhide '+l.rest.split(' ')[0])))):li('없음',''))));
+}
+const quote=f=>reply?.f===f?`> ${reply.to}: ${reply.q}\n\n`:'';
+function drawReply(){for(const [i,f] of [['re',chat],['pre',post]]){const b=$(i),on=reply&&reply.f===f;if(!b)continue;b.hidden=!on;b.replaceChildren(...(on?[h('span',{},`${nick(reply.to)}에게: ${reply.q}`),btn('','취소',()=>{reply=null;drawReply()})]:[]))}}
+/* Typing @ offers the people who spoke lately; Tab takes the first. */
+function names(){
+  const t=$('msg'),m=/(?:^|\s)@([^\s@]*)$/.exec(t.value.slice(0,t.selectionStart)),l=m?[...new Set(seen(chat).map(x=>x.user?.login).reverse())].filter(x=>x&&x!==me?.login&&(low(x).startsWith(low(m[1]))||low(nick(x)).startsWith(low(m[1])))).slice(0,5):[];
+  $('ac').replaceChildren(...l.map(n=>btn('','@'+nick(n),()=>{const e=t.selectionStart,s=e-m[1].length;t.setRangeText(n+' ',s,e,'end');store.set('msg',t.value);$('ac').replaceChildren();t.focus()})));
+}
+$('msg').value=store.get('msg','');$('msg').before(...camera($('msg')));
+const grow=()=>{const t=$('msg');t.style.height='42px';t.style.height=Math.min(t.scrollHeight+2,150)+'px';t.style.overflowY=t.scrollHeight>150?'auto':'hidden'};
+$('msg').oninput=e=>{if(Date.now()-lastLive>60000){lastLive=Date.now();run('chat')}store.set('msg',e.target.value);names();grow()};
+$('msg').onkeydown=e=>{
+  if(e.key==='Tab'&&$('ac').firstChild){e.preventDefault();$('ac').firstChild.click()}
+  else if(e.key==='Escape'&&reply){reply=null;drawReply()}
+  else if(e.key==='ArrowUp'&&!e.target.value){const m=seen(chat).findLast(m=>m.user?.login===me?.login);if(m){e.preventDefault();fix({key:'c'+m.id,id:m.id,who:me.login,text:split(m.body).t,raw:m.body,f:chat})}}
+  else enter(e);
 };
-$('inv').textContent=`https://github.com/${ROOM.owner}/${ROOM.repo} 의 index.html을 고치지 말고 내 비공개 아티팩트로 게시해줘. mcp 기능으로 내 GitHub 커넥터의 get_me, issue_read, add_issue_comment 세 도구만 선언하고, 커넥터 이름이 "${ROOM.server}"와 다르면 ROOM.server만 내 커넥터 이름으로 바꿔줘.`;
-$('invite').onclick=()=>$('dlg').showModal();$('close').onclick=()=>$('dlg').close();
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('inv').textContent);$('copy').textContent='복사됨'}catch{$('copy').textContent='직접 선택해서 복사'}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({n:cur.n,draft:$('msg').value}));
+$('cf').onsubmit=e=>{e.preventDefault();const f=chat;if(send(f,$('msg').value,()=>{if(f===chat){sigs.chat=0;drawChat(stuck)}},quote(f))){stuck=true;toEnd();$('msg').value='';grow();$('ac').replaceChildren();store.set('msg','');reply=null;drawReply()}};
+$('write').onclick=()=>go({k:'write'});$('office').onclick=()=>go({k:'office'});
+$('mine').onclick=()=>{
+  if(!me)return warn('아직 연결되지 않았음.');const i=h('input',{maxLength:16,value:nick(me.login)});i.setAttribute('aria-label','닉네임');
+  show(h('h3',{},'닉네임'),h('p',{},'한글, 영어, 숫자 16자까지. 전에 쓴 글에도 바로 적용됨.'),h('form',{className:'cw',style:'margin:0',onsubmit:e=>{e.preventDefault();rename(i.value.trim(),e.submitter)}},i,h('button',{className:'btn'},'바꾸기')),
+    btn('act','GitHub 알림 끄는 법',()=>{store.set('hush',false);hush()}),mute.size>0&&h('h3',{style:'margin-top:12px'},'나에게만 숨긴 사람'),...[...mute].map(w=>h('div',{className:'re'},h('span',{},nick(w)),btn('','풀기',()=>{mute.delete(w);store.set('mute',[...mute]);sigs={};drawAll();$('mine').click()}))),btn('line','닫기',shut));
+};
+async function rename(v,b){
+  const old=nick(me.login);if(v===old)return shut();if(v&&!NICK.test(v))return warn('한글, 영어, 숫자, _ . - 만 쓸 수 있음.');
+  if(!logOk)return warn(boss()?'운영실에서 관리 기능을 먼저 켜야 함.':'지금은 닉네임을 바꿀 수 없음.');if(!may(true))return;
+  const used=n=>low(n)!==low(me.login)&&low(n)===low(v);if(v&&[...list.rows.values(),...items(chat)].some(m=>used(m.user?.login)))return warn('이미 쓰는 닉네임임.');
+  b.disabled=true;try{await toLog(low(v)===low(me.login)||!v?'/nick':'/nick '+v);await pull(log);S=fold(items(log),ROOM.owner);sigs={};drawAll();if(v&&nick(me.login)!==v)warn('이미 쓰는 닉네임임.');else shut()}catch(e){warn(why(e))}b.disabled=false;
+}
+$('invite').onclick=()=>{const t=`https://github.com/${ROOM.owner}/${ROOM.repo} 의 index.html을 아래에서 말한 곳만 바꿔서 내 비공개 아티팩트로 게시해줘. mcp 기능으로 내 GitHub 커넥터의 ${TOOLS.join(', ')} 도구만 선언하고, 커넥터 이름이 "${ROOM.server}"와 다르면 ROOM.server만 내 커넥터 이름으로 바꿔줘. 그리고 내 Claude Code 설정(~/.claude/settings.json)의 theme이 auto가 아니면 ROOM.theme에 {base, overrides}로 넣어줘. custom:이름이면 ~/.claude/themes/이름.json의 base와 overrides를 그대로 쓰고, 설정을 볼 수 없으면 비워둬.`;show(h('h3',{},'친구 부르기'),h('p',{},'친구가 GitHub 커넥터를 연결하고 이 문장을 자기 Claude에 붙여넣으면 됨.'),h('div',{className:'copy'},t),btn('btn','복사',async e=>{const b=e.target;try{await navigator.clipboard.writeText(t);b.textContent='복사됨'}catch{b.textContent='직접 선택해서 복사'}}),btn('line','닫기',shut))};
+const dock=()=>document.querySelectorAll('#dock button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.p===document.body.dataset.pane)));
+$('dock').onclick=e=>{const p=e.target.dataset.p;if(!p)return;document.body.dataset.pane=p;dock();if(p==='chat'){toEnd();stuck=true;sawChat()}};
+addEventListener('focus',()=>{if(Date.now()-lastLive>120000){lastLive=Date.now()-60000;run('chat');run('rooms')}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)['chat','rooms','post'].forEach(k=>run(k))});
+/* Installed as an app, the page has its own window; elsewhere it offers to become one. */
+function ring(){
+  const n=seen(chat).filter(m=>m.id>chat.rung&&m.user?.login!==me?.login),fresh1=!chat.rung;chat.rung=items(chat).at(-1)?.id??1;
+  if(fresh1||!n.length||document.hasFocus()||!desk?.notification||!store.get('bell',false))return;
+  const m=n.at(-1);desk.notification.show({body:(nick(m.user.login)+': '+bare(split(m.body).t)+(n.length>1?` (외 ${n.length-1}개)`:'')).slice(0,280)}).catch(()=>{});
+}
+function icon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#1a1a1a';x.fillRect(0,0,256,256);x.fillStyle='rgb(215,119,87)';x.font='700 150px ui-monospace,Consolas,monospace';x.textAlign='center';x.textBaseline='middle';x.font='150px "Segoe UI Symbol","Apple Symbols",sans-serif',x.fillText('\u2601\ufe0e',128,134);return c.toDataURL('image/png')}
+async function deskUp(){
+  desk=await window.claude?.use?.('desktop')??null;const pop=$('pop'),top=$('top'),bell=$('bell');
+  if(!desk?.window){
+    const s=await desk?.install?.state().catch(()=>null);
+    if(s!=='available'&&s!=='installed')return;
+    const label=s=>{pop.textContent=s==='installed'?'따로 연 창 보기':'따로 떼기'};label(s);pop.hidden=false;let now=s;
+    pop.onclick=()=>{const open=now==='installed'&&desk.install.open;(open?desk.install.open():desk.install.request()).then(r=>{if(r==='installed'){now=r;label(r)}else if(r==='failed'||r==='unavailable')warn('창을 떼지 못했음.')}).catch(()=>warn('창을 떼지 못했음.'))};return;
+  }
+  desk.app?.dock.setIcon(icon()).catch(()=>{});
+  const opt=async()=>(await desk.window.getOptions()).options??{};
+  const drawTop=async()=>{top.textContent=(await opt().catch(()=>({}))).alwaysOnTop?'맨 위 고정 끄기':'맨 위에 고정'},drawBell=()=>{bell.textContent=store.get('bell',false)?'새 채팅 알림 끄기':'새 채팅 알림 켜기'};
+  /* No option changes what the system's own X does, so the page draws the title bar and its X only minimizes. */
+  const stay=$('stay'),bare1=(await desk.window.getOptions().catch(()=>({}))).applied?.frame===false;
+  $('bar').hidden=!bare1;document.documentElement.style.setProperty('--bar',bare1?'32px':'0px');stay.textContent=bare1?'X 누르면 끄기':'X 눌러도 켜두기';stay.hidden=false;
+  if(store.get('stay',false)&&!bare1)warn('업데이트로 "X 눌러도 켜두기"가 풀렸음. 다시 눌러야 함.');
+  $('tuck').onclick=()=>desk.window.hide().catch(()=>warn('창을 내리지 못했음.'));
+  stay.onclick=async()=>{
+    try{const {frame,dragHeight,...rest}=await opt();store.set('stay',!bare1);keep();const r=await desk.window.setOptions(bare1?rest:{...rest,frame:false,dragHeight:0});if(r.applied==='next_open')warn('앱을 껐다 켜면 적용됨.')}
+    catch{store.set('stay',bare1);warn('창 모양 바꾸기를 허용해야 함.')}
+  };
+  await drawTop();drawBell();top.hidden=bell.hidden=false;
+  top.onclick=async()=>{try{const o=await opt(),{alwaysOnTop:on,...rest}=o,r=await desk.window.setOptions(on?rest:{...o,alwaysOnTop:true});if(r.applied==='next_open')warn('앱을 껐다 켜면 적용됨.');await drawTop()}catch{warn('맨 위 고정을 허용해야 함.')}};
+  bell.onclick=async()=>{const on=store.get('bell',false);if(!on){const s=await desk.permissions.request(['notifications']).catch(()=>({}));if(s.notifications!=='granted')return warn('알림을 허용해야 함.')}store.set('bell',!on);drawBell()};
+}
+deskUp().catch(()=>{});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>{keep();return{view,board,msg:$('msg').value}});
+async function hello(){
+  try{me=toMe(await call('get_me',{}));start.err=null}catch(e){start.err=e;$('state').textContent='연결 안 됨';drawView();return}
+  // Moderation first, so hidden posts never flash on screen.
+  const g=run('log');run('chat');run('list');run('tops');run('rooms');await Promise.race([g,new Promise(r=>setTimeout(r,8000))]);
+  ready=true;sigs={};drawAll();if(view.k==='post')open(view.n);
+}
 async function start(d={}){
-  const c=ROOM.channels.find(x=>x.n===d?.n)??cur;cur=c;if(d?.draft)room().draft=d.draft;$('msg').value=room().draft;go(c);
-  mcp=await window.claude?.use?.('mcp')??null;
-  if(!mcp){$('state').textContent='연결 안 됨';note('이 화면에서는 GitHub 커넥터를 쓸 수 없음. "친구 부르기"의 문장으로 내 계정에 방을 만들면 참여할 수 있음.');return}
-  tick();
+  const r=store.get('room',0);if(r)chat=roomFeed(r);
+  if(d?.board)board=d.board;if(d?.view)view=d.view;if(d?.msg)$('msg').value=d.msg;dock();drawAll();
+  mcp=await window.claude?.use?.('mcp')??null;start.done=true;
+  if(!mcp){$('state').textContent='연결 안 됨';drawView();return}
+  hello();
 }
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
