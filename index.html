@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수다방</title>
+<meta name="claude:search" content="A Korean open chat room with channels, live messages, replies and emoji reactions, similar to Discord. Messages travel through a public GitHub issue using the viewer's own GitHub connector. Cobalt sidebar, white message area, yellow accents.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1322);--ink:light-dark(#12162a,#eef0fa);--soft:light-dark(#5a6078,#a2a9c4);--line:light-dark(#dfe3f0,#272d45);--side:light-dark(#1d3fd1,#152a8c);--hi:#ffd93b;--field:light-dark(#f1f3fb,#1a2036);--bad:light-dark(#b3122d,#ff8f9f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans KR',system-ui,sans-serif;height:100dvh;display:grid;grid-template-columns:232px minmax(0,1fr);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;border-radius:8px}
+:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+aside{background:var(--side);color:#fff;padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+h1{font:400 34px/1.05 'Do Hyeon',sans-serif;margin:0 8px 16px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{text-align:left;padding:8px 12px;display:flex;align-items:center;gap:8px}
+nav button[aria-current=true]{background:#fff;color:#1d3fd1;font-weight:600}
+nav i{width:9px;height:9px;border-radius:50%;background:var(--hi);margin-left:auto}
+#invite{margin-top:auto;background:var(--hi);color:#12162a;font-weight:600}
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+header{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap}
+h2{font-size:19px;margin:0}header span{color:var(--soft);font-size:14px}#state{margin-left:auto}
+#list{overflow-y:auto;padding:16px 20px;overscroll-behavior:contain}
+.day{text-align:center;color:var(--soft);font-size:13px;margin:16px 0 8px}
+.m{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 12px;padding:6px 0;position:relative}
+.m.same{padding-top:0}.m.same .av,.m.same .who{display:none}.m>div{grid-column:2}
+.av{grid-row:1/4;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:600}
+.who{font-weight:600}.who small{font-weight:400;color:var(--soft);font-size:13px;margin-left:8px}
+.who em{font-style:normal;font-size:13px;background:var(--hi);color:#12162a;border-radius:4px;padding:0 6px;margin-left:6px}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}.txt a{color:light-dark(#1d3fd1,#9fb3ff)}
+.q{color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pend .txt{opacity:.55}.err{color:var(--bad);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:4px}.tools:empty{display:none}
+.tools button{min-height:30px;padding:0 9px;font-size:14px;background:var(--field)}
+.acts{position:absolute;right:0;top:-10px;display:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:2px}
+.m:hover .acts,.m:focus-within .acts,.m.open .acts{display:flex}
+.acts button,.acts a{min-width:36px;min-height:36px;padding:0 8px;font-size:14px;display:grid;place-items:center;color:inherit;text-decoration:none}
+.note{max-width:34em;margin:12vh auto;text-align:center}.note p{color:var(--soft)}
+.pri{background:var(--side);color:#fff;padding:0 18px;font-weight:600}
+form{padding:10px 20px 16px;border-top:1px solid var(--line)}
+#re{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}#re span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#re button{flex:none;padding:0 10px}
+.row{display:flex;gap:8px;align-items:end}
+textarea{flex:1;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:none;height:46px;max-height:150px}
+#warn{color:var(--bad);font-size:14px}
+dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:#0009}
+dialog h3{margin:0 0 8px;font-size:20px}dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--field);padding:12px;border-radius:8px;font:inherit;font-size:15px}
+@media(max-width:640px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}main{height:auto;min-height:0}aside{flex-direction:row;align-items:center;padding:6px 10px;overflow-x:auto}h1{font-size:23px;margin:0 6px 0 0;flex:none}nav{flex-direction:row}nav{gap:0}nav button{white-space:nowrap;padding:8px 7px;gap:4px}#invite{margin:0 0 0 auto;flex:none;padding:0 9px;font-size:14px}header,#list,form{padding-left:14px;padding-right:14px}.topic{display:none}}
+</style></head><body>
+<aside><h1>수다방</h1><nav id="nav" aria-label="채널"></nav><button id="invite" type="button">친구 부르기</button></aside>
+<main><header><h2 id="title"></h2><span class="topic" id="topic"></span><span id="state" role="status">연결 중</span></header>
+<div id="list" tabindex="0" aria-label="메시지"></div>
+<form id="form"><div id="re" hidden><span></span><button type="button">답장 취소</button></div><div id="warn" role="alert"></div>
+<div class="row"><textarea id="msg" maxlength="1000" aria-label="메시지 입력" placeholder="메시지 입력"></textarea><button class="pri" id="send">보내기</button></div></form></main>
+<dialog id="dlg"><h3>친구 부르기</h3><p>아래 문장을 친구가 자기 Claude에 붙여넣으면 친구 계정에 같은 방이 생김. GitHub 커넥터를 먼저 연결해야 함.</p><pre id="inv"></pre><button class="pri" id="copy" type="button">복사</button> <button id="close" type="button">닫기</button></dialog>
+<script>
+{
+// Room settings: the public repository and the issue behind each channel.
+const ROOM={server:'github',owner:'jueyi6',repo:'claude-lounge',channels:[
+ {n:1,name:'수다',topic:'아무 말이나 하는 곳'},
+ {n:2,name:'클로드',topic:'Claude 쓰는 얘기'},
+ {n:3,name:'자랑',topic:'만든 것 보여주기'}]};
+const EMO={'+1':'👍',heart:'❤️',laugh:'😂',hooray:'🎉',eyes:'👀',rocket:'🚀'};
+const PER=100,FAST=3000,SLOW=8000,HIDDEN=30000;
+const $=i=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('lounge:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('lounge:'+k,JSON.stringify(v))}catch{}}};
+let mcp=null,me=null,cur=ROOM.channels[0],reply=null,timer=0,busy=false,again=false,fails=0,lastLive=Date.now(),lastSend=0,muted=new Set(store.get('muted',[]));
+const rooms=new Map(ROOM.channels.map(c=>[c.n,{c,pages:new Map(),last:0,pend:[],unread:false,count:null,draft:store.get('draft'+c.n,'')}]));
+const room=()=>rooms.get(cur.n);
+
+async function call(tool,input){
+  const r=await mcp.callTool(ROOM.server,tool,input,{cache:false});
+  let p=r.payload??r.content?.find(b=>b.type==='text')?.text;
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch{}}
+  return p;
+}
+const at=n=>({owner:ROOM.owner,repo:ROOM.repo,issue_number:n});
+const readPage=async(n,page)=>(await call('issue_read',{method:'get_comments',...at(n),page,perPage:PER}))?.comments??[];
+const msgs=r=>[...new Map([...r.pages.values()].flat().map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id);
+
+async function refresh(r){
+  if(!r.last){
+    const i=(await call('issue_read',{method:'get',...at(r.c.n)})).issue;
+    const last=Math.max(1,Math.ceil(i.comments/PER));
+    if(last>1)r.pages.set(last-1,await readPage(r.c.n,last-1));
+    r.pages.set(last,await readPage(r.c.n,last));
+    r.last=last;
+  }else{
+    const had=r.pages.get(r.last)?.length??0,got=await readPage(r.c.n,r.last);
+    r.pages.set(r.last,got);
+    // A deletion moves later messages one page back.
+    if(got.length<had&&r.last>1)r.pages.set(r.last-1,await readPage(r.c.n,r.last-1));
+    if(!got.length&&r.last>1)r.last--;
+    else if(got.length>=PER){r.last++;r.pages.set(r.last,await readPage(r.c.n,r.last))}
+  }
+  const all=msgs(r);
+  r.count=(r.last-1)*PER+(r.pages.get(r.last)?.length??0);
+  const used=new Set;
+  r.pend=r.pend.filter(p=>{const hit=all.find(m=>!used.has(m.id)&&m.id>p.after&&m.user?.login===me?.login&&m.body.trim()===p.body.trim());if(hit)used.add(hit.id);return !hit});
+}
+const WHY={needs_reauth:'GitHub 연결이 만료됐음. claude.ai 설정의 커넥터에서 다시 연결해야 함.',server_not_connected:'GitHub 커넥터가 없음. claude.ai 설정의 커넥터에서 연결한 뒤 다시 시도하면 됨.',selection_required:'GitHub 커넥터가 여러 개임. 어느 것을 쓸지 골라야 함.',approval_required:'GitHub 사용을 허용해야 대화를 불러올 수 있음.',consent_required:'GitHub 사용을 허용해야 대화를 불러올 수 있음.',not_in_manifest:'이 페이지에서 GitHub 사용이 꺼져 있음.',blocked_by_policy:'이 계정에서는 필요한 GitHub 도구를 쓸 수 없음.',tool_error:'방을 찾을 수 없음. 저장소가 아직 없거나 지워졌을 수 있음.'};
+const FATAL=new Set(Object.keys(WHY));
+
+async function tick(){
+  clearTimeout(timer);
+  if(!mcp)return;
+  if(busy){again=true;return}
+  busy=true;let wait;const r=room();
+  try{
+    if(!me)me=await call('get_me',{});
+    const before=msgs(r).at(-1)?.id;
+    await refresh(r);
+    if(msgs(r).at(-1)?.id!==before)lastLive=Date.now();
+    fails=0;$('state').textContent='실시간 연결됨';
+    if(r===room())render();
+    wait=document.hidden?HIDDEN:Date.now()-lastLive<120000?FAST:SLOW;
+  }catch(e){
+    fails++;
+    if(FATAL.has(e.code)&&!msgs(r).length){if(r===room())note(WHY[e.code],true);busy=false;$('state').textContent='연결 안 됨';return}
+    $('state').textContent=FATAL.has(e.code)?WHY[e.code]:'다시 연결하는 중';
+    wait=Math.max(e.retryAfterMs??0,Math.min(60000,FAST*2**fails));
+  }
+  busy=false;
+  if(again){again=false;wait=0}
+  timer=setTimeout(tick,wait);
+}
+let turn=0;
+async function peek(){ // unread dots: one other channel at a time
+  if(!mcp||!me||document.hidden||fails)return;
+  const o=[...rooms.values()].filter(r=>r!==room());if(!o.length)return;
+  const r=o[turn++%o.length];
+  try{const n=(await call('issue_read',{method:'get',...at(r.c.n)})).issue.comments;const seen=r.count??store.get('seen'+r.c.n,0);if(r!==room()&&n>seen){r.unread=true;nav()}}catch{}
+}
+setInterval(peek,20000);
+
+function note(t,retry){
+  const d=el('div','note');d.append(el('p','',t));
+  if(retry){const b=el('button','pri','다시 시도');b.type='button';b.onclick=()=>{note('연결 중');tick()};d.append(b)}
+  $('list').replaceChildren(d);sig='';
+}
+function nav(){
+  $('nav').replaceChildren(...ROOM.channels.map(c=>{const b=el('button','','# '+c.name);b.type='button';b.setAttribute('aria-current',c===cur);if(rooms.get(c.n).unread){const i=el('i');i.title='새 글';b.append(i)}b.onclick=()=>go(c);return b}));
+}
+function go(c){
+  room().draft=$('msg').value;cur=c;reply=null;showReply();
+  const r=room();r.unread=false;$('msg').value=r.draft;grow();
+  $('title').textContent='# '+c.name;$('topic').textContent=c.topic;nav();sig='';
+  msgs(r).length||r.pend.length?render(true):note(mcp?'대화 불러오는 중':'연결 중');
+  lastLive=Date.now();tick();
+}
+const hue=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%360;
+function rich(t){
+  const d=el('div','txt');let i=0;
+  for(const m of t.matchAll(/https:\/\/[^\s<>"']+/g)){d.append(t.slice(i,m.index));const a=el('a','',m[0]);a.href=m[0];a.target='_blank';a.rel='noopener noreferrer';d.append(a);i=m.index+m[0].length}
+  d.append(t.slice(i));return d;
+}
+const split=b=>{const m=/^> ([\w[\]-]+): (.*)\n\n([\s\S]*)$/.exec(b.replace(/\r/g,''));return m?{to:m[1],q:m[2],t:m[3]}:{t:b}};
+function row(m,prev){
+  const who=m.user?.login??'알 수 없음',when=new Date(m.created_at),b=split(m.body);
+  const same=prev&&prev.user?.login===who&&when-new Date(prev.created_at)<300000&&!b.q&&new Date(prev.created_at).toDateString()===when.toDateString();
+  const d=el('div','m'+(same?' same':''));d.dataset.id=m.id;
+  const av=el('span','av',who[0].toUpperCase());av.style.background=`hsl(${hue(who)} 55% 38%)`;d.append(av);
+  const w=el('div','who',who);if(m.author_association==='OWNER')w.append(el('em','','방장'));else if(/MEMBER|COLLABORATOR/.test(m.author_association))w.append(el('em','','관리자'));
+  w.append(el('small','',when.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})));d.append(w);
+  const box=el('div');if(b.q)box.append(el('div','q','↳ '+b.to+': '+b.q));box.append(rich(b.t));d.append(box);
+  const tools=el('div','tools');for(const k in EMO)if(m.reactions?.[k]){const x=el('button','',EMO[k]+' '+m.reactions[k]);x.type='button';x.onclick=()=>react(m,k);tools.append(x)}d.append(tools);
+  const acts=el('span','acts');
+  for(const k of ['+1','heart','laugh']){const x=el('button','',EMO[k]);x.type='button';x.setAttribute('aria-label',EMO[k]+' 반응');x.onclick=()=>react(m,k);acts.append(x)}
+  const re=el('button','','답장');re.type='button';re.onclick=()=>{reply={to:who,q:b.t.replace(/\s+/g,' ').slice(0,60)};showReply();$('msg').focus()};acts.append(re);
+  if(who!==me?.login){const mu=el('button','','숨김');mu.type='button';mu.title='이 사람 글을 나에게만 숨김';mu.onclick=()=>{muted.add(who);store.set('muted',[...muted]);render()};acts.append(mu)}
+  if(/^https:\/\/github\.com\//.test(m.html_url)){const a=el('a','','신고');a.href=m.html_url;a.target='_blank';a.rel='noopener noreferrer';a.title='GitHub에서 신고하거나 삭제';acts.append(a)}
+  d.append(acts);d.onclick=e=>{if(!e.target.closest('button,a')){const o=d.classList.contains('open');document.querySelectorAll('.m.open').forEach(x=>x.classList.remove('open'));d.classList.toggle('open',!o)}};
+  return d;
+}
+let sig='';
+function render(force){
+  const r=room(),L=$('list'),all=msgs(r).filter(m=>!muted.has(m.user?.login));
+  if(r.count!=null)store.set('seen'+r.c.n,r.count);
+  const s=JSON.stringify([cur.n,all.map(m=>[m.id,m.updated_at,m.reactions?.total_count]),r.pend]);
+  const talkers=new Set(all.filter(m=>Date.now()-new Date(m.created_at)<600000).map(m=>m.user?.login)).size;
+  $('topic').textContent=cur.topic+(talkers?` · 최근 10분 ${talkers}명 대화`:'');
+  if(s===sig)return;sig=s;
+  const end=force||L.scrollHeight-L.scrollTop-L.clientHeight<80||!L.querySelector('.m'),top=L.scrollTop;
+  const out=[];let prev=null;
+  for(const m of all){const day=new Date(m.created_at).toDateString();if(!prev||new Date(prev.created_at).toDateString()!==day){out.push(el('div','day',new Date(m.created_at).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'})))}out.push(row(m,prev));prev=m}
+  for(const p of r.pend){const d=el('div','m pend');const b=el('div');b.append(rich(split(p.body).t));d.append(b);
+    if(p.err){const e=el('div','err',p.err+' ');const x=el('button','','다시 보내기');x.type='button';x.onclick=()=>{p.err='';deliver(r,p)};const y=el('button','','지우기');y.type='button';y.onclick=()=>{r.pend=r.pend.filter(q=>q!==p);render()};e.append(x,y);d.append(e)}
+    out.push(d)}
+  if(!out.length){note('아직 아무도 말을 안 했음. 첫 마디를 남겨보면 됨.');sig=s;return}
+  L.replaceChildren(...out);L.scrollTop=end?L.scrollHeight:top;
+}
+async function deliver(r,p){
+  render(true);
+  try{await call('add_issue_comment',{...at(r.c.n),body:p.body});lastLive=Date.now()}
+  catch(e){
+    // The write may have gone through, so look before offering a resend.
+    try{await refresh(r)}catch{}
+    if(r.pend.includes(p))p.err=e.code==='approval_required'?'쓰기를 허용해야 보낼 수 있음.':e.code==='tool_error'?'GitHub이 거절했음: '+String(e.message).slice(0,120):'전송이 확인되지 않음.';
+    render(true);return;
+  }
+  tick();
+}
+async function react(m,k){try{await call('add_issue_comment',{...at(cur.n),comment_id:m.id,reaction:k});lastLive=Date.now();tick()}catch(e){warn('반응을 남기지 못했음: '+(WHY[e.code]&&e.code!=='tool_error'?WHY[e.code]:'잠시 뒤 다시 누르면 됨'))}}
+function warn(t){$('warn').textContent=t;clearTimeout(warn.t);warn.t=setTimeout(()=>$('warn').textContent='',5000)}
+function showReply(){$('re').hidden=!reply;if(reply)$('re').firstChild.textContent=`${reply.to}에게 답장: ${reply.q}`}
+function grow(){const t=$('msg');t.style.height='46px';t.style.height=Math.min(150,t.scrollHeight+2)+'px'}
+$('re').lastChild.onclick=()=>{reply=null;showReply()};
+$('msg').oninput=()=>{grow();room().draft=$('msg').value;store.set('draft'+cur.n,$('msg').value)};
+$('msg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('form').requestSubmit()}};
+$('form').onsubmit=e=>{
+  e.preventDefault();const t=$('msg').value.trim();if(!t)return;
+  if(!mcp||!me)return warn('아직 연결되지 않았음.');
+  if(Date.now()-lastSend<1000)return warn('조금만 천천히 보내면 됨.');
+  lastSend=Date.now();
+  // A zero-width space after @ keeps chat from notifying GitHub users.
+  const safe=t.replace(/@(?=[a-z\d])/gi,'@\u200b'),r=room();
+  const p={body:reply?`> ${reply.to}: ${reply.q.replace(/@(?=[a-z\d])/gi,'@\u200b')}\n\n${safe}`:safe,after:msgs(r).at(-1)?.id??0,err:''};
+  r.pend.push(p);r.draft='';$('msg').value='';store.set('draft'+cur.n,'');reply=null;showReply();grow();deliver(r,p);
+};
+$('inv').textContent=`https://github.com/${ROOM.owner}/${ROOM.repo} 의 index.html을 고치지 말고 내 비공개 아티팩트로 게시해줘. mcp 기능으로 내 GitHub 커넥터의 get_me, issue_read, add_issue_comment 세 도구만 선언하고, 커넥터 이름이 "${ROOM.server}"와 다르면 ROOM.server만 내 커넥터 이름으로 바꿔줘.`;
+$('invite').onclick=()=>$('dlg').showModal();$('close').onclick=()=>$('dlg').close();
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('inv').textContent);$('copy').textContent='복사됨'}catch{$('copy').textContent='직접 선택해서 복사'}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({n:cur.n,draft:$('msg').value}));
+async function start(d={}){
+  const c=ROOM.channels.find(x=>x.n===d?.n)??cur;cur=c;if(d?.draft)room().draft=d.draft;$('msg').value=room().draft;go(c);
+  mcp=await window.claude?.use?.('mcp')??null;
+  if(!mcp){$('state').textContent='연결 안 됨';note('이 화면에서는 GitHub 커넥터를 쓸 수 없음. "친구 부르기"의 문장으로 내 계정에 방을 만들면 참여할 수 있음.');return}
+  tick();
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
