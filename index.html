@@ -83,7 +83,7 @@ const msgs=r=>[...new Map([...r.pages.values()].flat().map(m=>[m.id,m])).values(
 async function refresh(r){
   if(!r.last){
     const i=(await call('issue_read',{method:'get',...at(r.c.n)})).issue;
-    const last=Math.max(1,Math.ceil(i.comments/PER));
+    const last=Math.max(1,Math.ceil((i.comments??0)/PER));
     if(last>1)r.pages.set(last-1,await readPage(r.c.n,last-1));
     r.pages.set(last,await readPage(r.c.n,last));
     r.last=last;
@@ -131,7 +131,7 @@ async function peek(){ // unread dots: one other channel at a time
   if(!mcp||!me||document.hidden||fails)return;
   const o=[...rooms.values()].filter(r=>r!==room());if(!o.length)return;
   const r=o[turn++%o.length];
-  try{const n=(await call('issue_read',{method:'get',...at(r.c.n)})).issue.comments;const seen=r.count??store.get('seen'+r.c.n,0);if(r!==room()&&n>seen){r.unread=true;nav()}}catch{}
+  try{const n=(await call('issue_read',{method:'get',...at(r.c.n)})).issue.comments??0;const seen=r.count??store.get('seen'+r.c.n,0);if(r!==room()&&n>seen){r.unread=true;nav()}}catch{}
 }
 setInterval(peek,20000);
 
