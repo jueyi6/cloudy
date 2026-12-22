@@ -2,14 +2,15 @@
 
 python3 bot/post.py --check bot/posts/*.md 는 올리지 않고 형식만 검사함.
 """
-import json, os, subprocess, sys, time
+import base64, json, os, re, subprocess, sys, time, urllib.request
 
 NICK, LOG, BOT = 'Cloudy봇', 4, 'github-actions[bot]'
 REPO = os.environ.get('GITHUB_REPOSITORY', 'jueyi6/cloudy')
+THUMB = re.compile(r'^\[썸네일\]\n(?=https://www\.youtube\.com/watch\?v=([\w-]{11})$)', re.M)
 
 
-def api(path, **data):
-    cmd = ['gh', 'api', f'repos/{REPO}/{path}'] + (['--input', '-'] if data else [])
+def api(path, method=None, **data):
+    cmd = ['gh', 'api', f'repos/{REPO}/{path}'] + (['-X', method] if method else []) + (['--input', '-'] if data else [])
     out = subprocess.run(cmd, input=json.dumps(data) if data else None, capture_output=True, text=True)
     if out.returncode:
         sys.exit(f'{path}: {out.stderr.strip()}')
@@ -33,6 +34,8 @@ def read(path):
     # Cloudy는 본문 20000자, 댓글 4000자까지만 보여줌.
     if len(body) > 20000 or any(len(c) > 4000 for c in comments):
         sys.exit(f'{path}: 너무 긴 글이나 댓글이 있음')
+    if '[썸네일]' in THUMB.sub('', body):
+        sys.exit(f'{path}: [썸네일] 바로 아랫줄은 유튜브 영상 주소여야 함')
     return title, body, comments
 
 
@@ -40,10 +43,25 @@ def mine(path):
     return [x for x in pages(path) if x['user']['login'] == BOT]
 
 
+def picture(video, issues):
+    """아티팩트는 바깥 이미지를 못 불러와서, Cloudy의 사진처럼 닫힌 이슈에 담아둠. 같은 사진이 있으면 다시 씀."""
+    with urllib.request.urlopen(f'https://i.ytimg.com/vi/{video}/mqdefault.jpg', timeout=30) as r:
+        data = 'data:image/jpeg;base64,' + base64.b64encode(r.read()).decode()
+    same = [i for i in issues if i['title'] == '[사진]' and (i['body'] or '').strip() == data]
+    i = same[0] if same else api('issues', title='[사진]', body=data)
+    if i['state'] == 'open':
+        api(f'issues/{i["number"]}', 'PATCH', state='closed')
+    return i['number']
+
+
 def post(path):
     title, body, comments = read(path)
-    old = [i for i in mine('issues?state=all') if i['title'] == title]
+    issues = mine('issues?state=all')
+    body = THUMB.sub(lambda m: f'[사진 {picture(m[1], issues)}]\n', body)
+    old = [i for i in issues if i['title'] == title]
     n = (old[0] if old else api('issues', title=title, body=body))['number']
+    if old and (old[0]['body'] or '').strip() != body:
+        api(f'issues/{n}', 'PATCH', body=body)
     # 중간에 끊긴 실행을 다시 돌리면 남은 댓글부터 이어서 올림.
     for c in comments[len(mine(f'issues/{n}/comments')):]:
         time.sleep(2)
