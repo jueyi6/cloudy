@@ -8,7 +8,7 @@ permissions:
   issues: write
 jobs:
   card:
-    if: contains(github.event.comment.body || github.event.issue.body, 'youtu')
+    if: contains(github.event.comment.body || github.event.issue.body, 'youtu') && github.event.issue.title != '봇 우편함'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

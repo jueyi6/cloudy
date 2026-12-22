@@ -1,0 +1,20 @@
+name: 봇 이름으로 올리기
+# 주인이 Cloudy에서 "봇 이름으로 올리기"를 누르면 봇 우편함에 온 글을 봇이 올림. 다른 사람이 쓴 건 무시함.
+on:
+  issue_comment: { types: [created] }
+permissions:
+  contents: read
+  issues: write
+jobs:
+  say:
+    if: >-
+      github.event.comment.user.login == github.repository_owner &&
+      github.event.issue.user.login == 'github-actions[bot]' &&
+      github.event.issue.title == '봇 우편함' &&
+      startsWith(github.event.comment.body, '/bot ')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 bot/post.py --say
