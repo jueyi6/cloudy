@@ -8,10 +8,10 @@ https://github.com/mattpocock/skills
 claude plugin install mattpocock-skills@claude-plugins-official
 ```
 
-아래 댓글은 Cloudy봇이 공개된 후기를 찾아 옮긴 것임. 영어 글은 번역하고 줄였음.
-써본 사람은 댓글로 후기 남겨주면 됨. 별로였던 것도 환영
+외부 후기는 Cloudy봇이 공개된 글을 찾아 옮긴 것임. 영어 글은 번역하고 줄였고, 추천/애매/비추는 내용을 보고 봇이 붙임.
+써본 사람은 별점이랑 후기 남겨주면 됨. 별로였던 것도 환영
 ---
-달레 블로그 · 2026-11-19
+애매 · 달레 블로그 · 2026-11-19
 
 작은 도서 대출 프로젝트에 "대출 연장 기능"을 시켜서 비교함. 한 번씩만 돌린 결과임.
 
@@ -23,21 +23,21 @@ claude plugin install mattpocock-skills@claude-plugins-official
 
 https://daleseo.com/matt-pocock-skills/
 ---
-해커뉴스 · diegof79 · 2026-09-25
+추천 · 해커뉴스 · diegof79 · 2026-09-25
 
 플랜 모드나 복잡한 스펙 스킬 대신 /grill-me를 점점 더 많이 쓰고 있음. 선택지를 검토하고 확실히 하는 데는 이쪽이 훨씬 나음.
 나는 클로드의 질문 도구를 쓰도록 스킬을 고쳐서 쓰는데, 그러면 답하는 게 더 빨라짐.
 
 https://news.ycombinator.com/item?id=49851420
 ---
-해커뉴스 · michelb · 2026-10-19
+추천 · 해커뉴스 · michelb · 2026-10-19
 
 실력이 어중간한 프로그래머인 나한테는 아이디어를 다듬고 문서로 만들고 구현하는 데 도움이 됨.
 다른 스킬들은 대부분 대기업 흉내 같았음. 뭐든 '위원회'가 여러 번 검사해서 느리고, 토큰을 미친 듯이 빨아들임.
 
 https://news.ycombinator.com/item?id=50149140
 ---
-GitHub 이슈 · jamestjsp · 2026-10-04
+추천 · GitHub 이슈 · jamestjsp · 2026-10-04
 
 여러 개 써봤는데 에이전트 쓰는 방식을 진짜로 바꾼 건 grill-me 하나였음.
 "내가 뭘 원하는지 넘겨짚지 말고, 이해할 때까지 물어봐." 이게 전부라서 좋음.
@@ -45,7 +45,7 @@ GitHub 이슈 · jamestjsp · 2026-10-04
 
 https://redirect.github.com/mattpocock/skills/issues/1162
 ---
-GitHub 이슈 · hendrixfreire · 2026-08-10
+애매 · GitHub 이슈 · hendrixfreire · 2026-08-10
 
 솔직히 질문이 한 번에 10개 넘게 오는 건 못 견디겠음. 예전 방식으로 쓰는 옵션을 넣어줄 수 있음?
 
@@ -53,7 +53,7 @@ GitHub 이슈 · hendrixfreire · 2026-08-10
 
 https://redirect.github.com/mattpocock/skills/issues/831
 ---
-GitHub 이슈 · bwaidelich · 2026-11-13
+애매 · GitHub 이슈 · bwaidelich · 2026-11-13
 
 나중에 못 바꾸는 큰 결정이 테스트 설정 같은 사소한 질문 옆에 똑같은 무게로 섞여 나왔음. 그래서 "나머지는 동의"라고 답하고 넘어감.
 3일 뒤에 다시 물어보게 했더니 그게 제일 비싸고 제일 필요 없는 부분이었음. 약 1,100줄을 도로 뺐음.

@@ -40,6 +40,13 @@ article{padding:8px 20px 28px;max-width:800px}article h3{font-size:17px;line-hei
 .rx{display:flex;gap:4px;flex-wrap:wrap}.say .rx{margin:4px 0 2px}.rx:empty{display:none}.rx button{border:1px solid transparent;background:var(--userMessageBackground);border-radius:12px;padding:0 8px;min-height:24px;font-size:12px;line-height:22px}.rx button:hover{border-color:var(--claude)}#dl .rx button{min-height:40px;padding:0 10px;font-size:18px;border-radius:8px}
 .hey{box-shadow:inset 2px 0 var(--claude);background:color-mix(in srgb,var(--claude) 9%,transparent)}.me{color:var(--claude);font-weight:700}
 .vote{display:flex;gap:8px}.vote button{min-height:36px;padding:0 12px;border:1px solid var(--subtle);border-radius:6px}.vote button:hover{border-color:var(--claude);color:var(--claude)}
+/* 후기 글 */
+.sum{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--userMessageBackground)}.sum b{font-size:20px;line-height:1.4}.star{color:var(--claude);letter-spacing:1px}.sum .line{margin-left:auto;color:var(--permission)}
+.up{color:var(--success)}.so{color:var(--warning)}.dn{color:var(--error)}
+.how1{margin:0 0 4px}.how1 summary{cursor:pointer;color:var(--inactive);min-height:36px;line-height:36px}.how1 summary:hover{color:var(--text)}.how1 .txt{margin:4px 0 14px}
+.ext{position:relative;padding:12px 40px 12px 0;border-bottom:1px solid var(--rule)}.ext .txt{font-size:15px;line-height:1.6;margin:4px 0 6px}.from{color:var(--inactive);font-size:13px;white-space:pre-line}.from b{margin-right:8px;font-size:14px}
+.foot{display:flex;gap:14px;align-items:center;font-size:13px}.foot a{color:var(--permission)}.good{min-height:28px;padding:0 10px;border:1px solid var(--subtle);border-radius:14px;font-size:13px;line-height:26px}.good:hover:enabled{border-color:var(--claude);color:var(--claude)}.say .foot{margin-top:4px}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin-top:14px;color:var(--inactive)}.pick button{min-width:36px;min-height:40px;font-size:24px;line-height:1;text-align:center;color:var(--subtle)}.pick button.on{color:var(--claude)}
 article h4{margin:26px 0 6px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
 .say{position:relative;padding:3px 40px 3px 60px;margin-top:14px}.say.same{margin-top:0}.say:hover{background:color-mix(in srgb,var(--userMessageBackground) 55%,transparent)}
 .av{position:absolute;left:16px;top:5px;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:15px;font-weight:700;line-height:1;color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--bg))}
@@ -569,6 +576,24 @@ const split=b=>{const m=/^> ([\w[\]-]+): (.*)\n\n([\s\S]*)$/.exec(b.replace(/\r/
 const seen=f=>items(f).filter(m=>m.body!==GONE&&!barred(S,'c'+m.id,m.user?.login,m.created_at,idOf(m.user))&&!mute.has(m.user?.login)&&(!f.only||f.only(m)));
 const EMO={'+1':'👍',laugh:'😄',heart:'❤️',hooray:'🎉',eyes:'👀',confused:'😕','-1':'👎'};
 const clock=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+/* REVIEWS: the bot carries reviews written elsewhere, with where, who and when on the first line and the address on the last.
+   People here give stars on their first line. Everyone counts once, with the last stars they gave. */
+const outside=t=>{const l=t.replace(/\r/g,'').trim().split('\n'),m=/^(?:(추천|애매|비추) · )?(.+ · \d{4}-\d\d(?:-\d\d)?)$/.exec(l[0]),u=/^https:\/\/\S+$/.test(l.at(-1))&&l.at(-1);return m&&u&&l.length>2?{mark:m[1],from:m[2],text:l.slice(1,-1).join('\n').trim(),url:u}:null};
+const starsOf=t=>{const m=/^(?:> .*\n\n)?(★{1,5})(☆{0,4})(?:\n|$)/.exec(t.replace(/\r/g,''));return m&&m[1].length+m[2].length===5?m[1].length:0};
+const score=l=>{const by=new Map;for(const m of l){const s=m.user?.login!=='github-actions[bot]'&&starsOf(m.body??'');if(s)by.set(low(m.user.login),s)}const v=[...by.values()];return{n:v.length,avg:v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):''}};
+const tally=l=>['추천','애매','비추'].map(k=>[k,l.filter(x=>x.mark===k).length]).filter(x=>x[1]);
+/* END REVIEWS */
+const starRow=n=>h('span',{className:'star',role:'img','aria-label':`별 5개 중 ${n}개`},'★'.repeat(n)+'☆'.repeat(5-n)),MARK={추천:'up',애매:'so',비추:'dn'};
+/* A bot's post about a tool is one people review. */
+const rated=i=>i?.user?.login===BOT&&!!headLink(i.body??'')[0];
+const thumb=(f,m)=>{const n=m.reactions?.['+1']??0,own=me&&m.user?.login===me.login;return h('button',{type:'button',className:'good',disabled:!!own,title:own?'내 후기에는 누를 수 없음':'이 후기가 도움됐으면 누르기',onclick:async e=>{const b=e.currentTarget;b.disabled=true;await react(f,m.id,'+1');b.disabled=false}},'👍 도움됨'+(n?' '+n:''))};
+const abroad=(f,m,x)=>h('div',{className:'ext'},btn('more','⋯',()=>menu({key:'c'+m.id,id:m.id,who:m.user.login,text:x.text,raw:m.body,url:m.html_url,f}),{'aria-label':'외부 후기 메뉴'}),h('div',{className:'from'},x.mark&&h('b',{className:MARK[x.mark]},x.mark),x.from),rich(x.text,4000),h('div',{className:'foot'},h('a',{href:x.url,target:'_blank',rel:'noopener noreferrer'},'원문'),thumb(f,m)));
+/* How many times each person's reviews helped someone. The bot adds them up, so nobody here has to read every post. */
+const HELPED='도움된 후기 합계';let helped={};
+async function loadHelped(){
+  const n=toList(await call('search_issues',{...at(),query:`"${HELPED}" in:title is:closed`,perPage:10,fields:['number','title','user']},{staleTime:HOUR/4,gcTime:HOUR})).issues.find(i=>i.title===HELPED&&i.user?.login===BOT)?.number;if(!n)return;
+  const i=toIssue(await call('issue_read',{method:'get',...at(n)},{staleTime:HOUR/4,gcTime:HOUR}));if(i.user?.login!==BOT)return;helped=JSON.parse(i.body);if(post?.rate){sigs.post=0;drawPost()}
+}
 async function react(f,id,k){if(!may(true))return;try{await call('add_issue_comment',{...at(issueOf(f,id)),comment_id:id,reaction:k});await fresh(f,id);redraw()}catch(e){warn(why(e))}}
 const redraw=()=>{sigs.chat=sigs.post=0;drawChat();if(view.k==='post')drawPost()};
 /* Colors go out in the order this viewer meets people, so the first six never share one. */
@@ -578,9 +603,9 @@ const head=(w,...t)=>[h('span',{className:'av','aria-hidden':'true'},[...nick(w)
 const follows=(prev,w,t)=>prev&&prev.user?.login===w&&t-Date.parse(prev.created_at)<300000;
 const forMe=(m,b)=>me&&m.user?.login!==me.login&&(low(b.to)===low(me.login)||S.nicks.has(low(me.login))&&b.t.includes('@'+nick(me.login))||new RegExp('@'+me.login+'(?![\\w-])','i').test(b.t));
 function say(f,m,prev){
-  const b=split(m.body),w=m.user?.login??'알 수 없음',same=!b.q&&follows(prev,w,Date.parse(m.created_at)),t=(f===post?when:clock)(m.created_at)+(m.updated_at!==m.created_at?' 고침':'');
-  return h('div',{className:'say'+(same?' same':'')+(forMe(m,b)?' hey':''),style:hue(w)},btn('more','⋯',()=>menu({key:'c'+m.id,id:m.id,who:w,text:b.t,raw:m.body,url:m.html_url,f}),{'aria-label':nick(w)+'의 글 메뉴'}),same?h('time',{className:'at'},clock(m.created_at)):head(w,t),b.q&&h('div',{className:'q',style:hue(b.to)},h('b',{},quoted(f,m)===false?'인용':nick(b.to)),bare(b.q)),rich(b.t,f===post?4000:1500),
-    h('div',{className:'rx'},...Object.keys(EMO).filter(k=>m.reactions?.[k]).map(k=>btn('',EMO[k]+' '+m.reactions[k],()=>react(f,m.id,k)))));
+  const b=split(m.body),w=m.user?.login??'알 수 없음',st=f.rate?starsOf(b.t):0,sum=f.rate&&helped[low(w)],same=!b.q&&follows(prev,w,Date.parse(m.created_at)),t=(f===post?when:clock)(m.created_at)+(m.updated_at!==m.created_at?' 고침':'');
+  return h('div',{className:'say'+(same?' same':'')+(forMe(m,b)?' hey':''),style:hue(w)},btn('more','⋯',()=>menu({key:'c'+m.id,id:m.id,who:w,text:b.t,raw:m.body,url:m.html_url,f}),{'aria-label':nick(w)+'의 글 메뉴'}),same?h('time',{className:'at'},clock(m.created_at)):head(w,t,sum>0&&h('span',{title:'이 사람 후기가 도움됐다고 눌린 횟수를 모두 더한 것'},` · 도움됨 누적 ${sum}`)),b.q&&h('div',{className:'q',style:hue(b.to)},h('b',{},quoted(f,m)===false?'인용':nick(b.to)),bare(b.q)),st>0&&starRow(st),rich(st?b.t.replace(/^.*\n?/,''):b.t,f===post?4000:1500),st>0&&h('div',{className:'foot'},thumb(f,m)),
+    h('div',{className:'rx'},...Object.keys(EMO).filter(k=>m.reactions?.[k]&&!(st&&k==='+1')).map(k=>btn('',EMO[k]+' '+m.reactions[k],()=>react(f,m.id,k)))));
 }
 const ghosts=(f,draw,prev)=>f.pend.map((p,i)=>{const b=f.dm?{t:p.show}:split(p.body),w=me?.login??'',same=!b.q&&(i&&prev!==undefined||follows(prev,w,p.t0)),x=rich(b.t);if(!p.err&&!p.ok)x.append(' ',wait('보내는 중','send',p.t0));
   return h('div',{className:'say'+(same?' same':'')+(p.err?' pend':''),style:hue(w)},!same&&head(w),b.q&&h('div',{className:'q',style:hue(b.to)},h('b',{},nick(b.to)),bare(b.q)),x,p.err&&h('div',{className:'err'},p.err,btn('','다시 보내기',()=>f.dm?dmSend(f,p):deliver(f,p,draw)),btn('','지우기',()=>{f.pend=f.pend.filter(x=>x!==p);draw()})))});
@@ -589,12 +614,13 @@ const mark=f=>[f.n,first(f),seen(f).map(m=>[m.id,m.updated_at,m.reactions]),f.pe
 /* Messages that did not change keep their element, so selections, focus and pictures survive a poll. */
 const el=(f,k,sg,make)=>{const c=f.els.get(k);if(c?.sg===sg)return c.e;const e=make();f.els.set(k,{sg,e});return e};
 function lay(L,want){want.forEach((e,i)=>{if(L.children[i]!==e)L.insertBefore(e,L.children[i]??null)});while(L.children.length>want.length)L.lastChild.remove()}
-function talk(f,draw,days){
+function talk(f,draw,days,skip){
   const out=[];let prev,day;
   if(f.pages.size&&first(f)>1)out.push(el(f,'old','',()=>btn('line','지난 글 더 보기',async e=>{const b=e?.currentTarget??f.els.get('old').e;if(b.disabled)return;const w=wait('불러오는 중','old');b.disabled=true;b.append(' ',w);if(f===chat)stuck=false;try{await older(f);took('old',w.t0);draw()}catch(x){warn(why(x))}w.remove();b.disabled=false})));
   for(const m of seen(f)){
+    if(skip?.has(m.id))continue;
     const d=new Date(m.created_at).toDateString();if(days&&d!==day){day=d;prev=null;out.push(el(f,'d'+d,'',()=>h('div',{className:'day'},new Date(m.created_at).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'}))))}
-    out.push(el(f,m.id,JSON.stringify([m.body,m.updated_at,m.reactions,prev?.id,quoted(f,m),nick(m.user?.login),nick(split(m.body).to),/@/.test(m.body)&&[...S.nicks],new Date().getDate(),f.text?.get(m.id),f.bad?.get(m.id)]),()=>(f.dm?whisper:say)(f,m,prev)));if(days)prev=m;
+    out.push(el(f,m.id,JSON.stringify([m.body,m.updated_at,m.reactions,prev?.id,quoted(f,m),nick(m.user?.login),nick(split(m.body).to),/@/.test(m.body)&&[...S.nicks],new Date().getDate(),f.text?.get(m.id),f.bad?.get(m.id),f.rate&&helped[low(m.user?.login)]]),()=>(f.dm?whisper:say)(f,m,prev)));if(days)prev=m;
   }
   return[...out,...ghosts(f,draw,days?prev??null:undefined)];
 }
@@ -674,16 +700,18 @@ function drawView(){
   else if(view.k==='dm')drawDm();
   else if(view.k==='draft')drawDraft();
 }
-function open(n){if(reply?.f===post)reply=null;read.add(n);store.set('read',[...read].slice(-800));post=feed(n);go({k:'post',n});post.t0=Date.now();$('view').replaceChildren(note(wait('글 불러오는 중','post')));run('post')}
+function open(n){if(reply?.f===post)reply=null;read.add(n);store.set('read',[...read].slice(-800));post=feed(n,rated(list.rows.get(n)));go({k:'post',n});post.t0=Date.now();$('view').replaceChildren(note(wait('글 불러오는 중','post')));run('post')}
 function drawPost(){
   const f=post,i=f?.issue;if(!i)return;const V=$('view'),row=list.rows.get(i.number),m=/^\[([^\]]+)\] ([\s\S]+)$/.exec(i.title)??[,ALL,i.title],tag=m[1]=nowOf(m[1]),w=i.user?.login,key='p'+i.number;
   if(barred(S,key,w,i.created_at,idOf(i.user))&&!mod()||i.state==='closed'){V.replaceChildren(note('지워졌거나 가려진 글임.',btn('btn','목록으로',()=>go({k:'list'}))));return}
   if(V.firstChild?.dataset?.n!==String(i.number)||V.firstChild.dataset.v!==tag+i.title+i.body){
-    const ta=h('textarea',{id:'cm',maxLength:3000,placeholder:'댓글',value:store.get('cm'+i.number,''),oninput:e=>store.set('cm'+i.number,e.target.value),onkeydown:enter});ta.setAttribute('aria-label','댓글 입력');
+    const rv=f.rate=rated(i);let stars=0;if(rv)loadHelped().catch(()=>{});
+    const paint=()=>pick.querySelectorAll('button').forEach((b,k)=>{b.classList.toggle('on',k<stars);b.textContent=k<stars?'★':'☆';b.setAttribute('aria-pressed',String(k+1===stars))}),pick=h('div',{className:'pick',id:'pick',role:'group','aria-label':'별점'},h('span',{},'써봤으면 별점'),h('div',{},...[1,2,3,4,5].map(n=>btn('','☆',()=>{stars=stars===n?0:n;paint()},{'aria-label':n+'점'}))));if(rv)paint();
+    const ta=h('textarea',{id:'cm',maxLength:3000,placeholder:rv?'후기나 댓글':'댓글',value:store.get('cm'+i.number,''),oninput:e=>store.set('cm'+i.number,e.target.value),onkeydown:enter});ta.setAttribute('aria-label','댓글 입력');
     const vote=(k,t)=>h('button',{type:'button',id:'v'+k,onclick:async e=>{e.currentTarget.disabled=true;try{await call('add_issue_comment',{...at(i.number),reaction:k});f.issue=toIssue(await call('issue_read',{method:'get',...at(i.number)}));drawPost()}catch(x){warn(why(x))}}},t);
-    V.replaceChildren(h('article',{'data-n':String(i.number),'data-v':tag+i.title+i.body},btn('line','← 목록',()=>go({k:'list'}),{style:'padding:0;margin-top:-12px'}),h('h3',{},helpTag(helpOf(m[2])[0]),helpOf(m[2])[1]),h('div',{className:'meta'},h('span',{className:'plate'},m[1]),h('span',{className:'who'},nick(w)),h('time',{},new Date(i.created_at).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})),btn('line','글 메뉴',()=>menu({key,n:i.number,who:w,text:m[2],raw:i.body??'',url:i.html_url,board:m[1]}))),
-      ...postBody(i.body??'',w),h('div',{className:'vote'},vote('+1','추천'),vote('-1','비추'),h('span',{id:'help'})),h('div',{id:'askat'}),h('h4',{id:'cc'}),h('div',{id:'cl'}),
-      h('div',{className:'re',id:'pre',hidden:true}),h('form',{className:'cw',onsubmit:e=>{e.preventDefault();if(send(f,ta.value,drawPost,quote(f))){ta.value='';store.set('cm'+i.number,'');reply=null;drawReply()}}},...camera(ta),ta,h('button',{className:'btn'},'등록'),boss()&&h('button',{type:'button',className:'btn',title:'Cloudy봇 이름으로 등록',onclick:async e=>{
+    V.replaceChildren(h('article',{'data-n':String(i.number),'data-v':tag+i.title+i.body},btn('line','← 목록',()=>go({k:'list'}),{style:'padding:0;margin-top:-12px'}),h('h3',{},helpTag(helpOf(m[2])[0]),helpOf(m[2])[1]),h('div',{className:'meta'},h('span',{className:'plate'},m[1]),h('span',{className:'who'},nick(w)),h('time',{},new Date(i.created_at).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})),btn('line','글 메뉴',()=>menu({key,n:i.number,who:w,text:m[2],raw:i.body??'',url:i.html_url,board:m[1]}))),rv&&h('div',{className:'sum',id:'sum'}),
+      ...(rv?reviewBody(i.body??'',w):postBody(i.body??'',w)),h('div',{className:'vote'},vote('+1','추천'),vote('-1','비추'),h('span',{id:'help'})),h('div',{id:'askat'}),h('h4',{id:'cc'}),h('div',{id:'cl'}),
+      h('div',{className:'re',id:'pre',hidden:true}),rv&&pick,h('form',{className:'cw',onsubmit:e=>{e.preventDefault();if(send(f,(stars?'★'.repeat(stars)+'☆'.repeat(5-stars)+'\n':'')+ta.value,drawPost,quote(f))){stars=0;paint();ta.value='';store.set('cm'+i.number,'');reply=null;drawReply()}}},...camera(ta),ta,h('button',{className:'btn'},'등록'),boss()&&h('button',{type:'button',className:'btn',title:'Cloudy봇 이름으로 등록',onclick:async e=>{
         const b=e.currentTarget,t=ta.value.trim();if(!t)return;if(busyUp)return warn('사진이 다 올라간 뒤에 보내야 함.');if(!may())return;b.disabled=true;
         try{await asBot(quote(f)+t,i.number);ta.value='';store.set('cm'+i.number,'');reply=null;drawReply()}catch(x){warn(why(x))}b.disabled=false}},'봇으로'))));sigs.post=0;drawReply();
   }
@@ -692,7 +720,13 @@ function drawPost(){
   $('v+1').textContent='추천 '+(i.reactions?.['+1']??0);$('v-1').textContent='비추 '+(i.reactions?.['-1']??0);
   if(same('post',mark(f)))return;
   const sum1=total(f),sn=store.get('seen',{});if(sn[i.number]!==sum1){sn[i.number]=sum1;store.set('seen',Object.fromEntries(Object.entries(sn).slice(-600)));if(row)row.comments=sum1;drawAlarm()}
-  $('cc').textContent='댓글 '+(first(f)>1?sum1:seen(f).length);lay($('cl'),talk(f,drawPost));
+  const all=seen(f),ext=f.rate?all.map(m=>[m,m.user?.login===BOT&&outside(m.body)]).filter(x=>x[1]):[],own=(first(f)>1?sum1:all.length)-ext.length;
+  if(f.rate){
+    const s=score(all),t=tally(ext.map(x=>x[1]));
+    $('sum').replaceChildren(h('div',{},s.n?[h('span',{className:'star'},'★ '),h('b',{},s.avg),` 별점 ${s.n}명`]:'아직 별점 없음'),ext.length?h('div',{},'외부 후기 ',...t.length?t.flatMap(([k,n],j)=>[j?' · ':'',h('span',{className:MARK[k]},`${k} ${n}`)]):[ext.length+'개']):'',btn('line','별점 남기기',()=>{$('pick').scrollIntoView({block:'center'});$('pick').querySelector('button').focus({preventScroll:true})}));
+    $('oc').hidden=!ext.length;$('oc').textContent='외부 후기 '+ext.length;lay($('ol'),ext.map(([m,x])=>el(f,m.id,JSON.stringify([m.body,m.reactions,me?.login]),()=>abroad(f,m,x))));
+  }
+  $('cc').textContent=(f.rate?'별점과 댓글 ':'댓글 ')+own;lay($('cl'),talk(f,drawPost,false,new Set(ext.map(x=>x[0].id))));
 }
 const enter=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.target.form.requestSubmit()}};
 function may(free){
@@ -904,6 +938,11 @@ const card=(n,by)=>isArt(n)?artCard(n,by):repoCard(n,by);
 function postBody(b,by){
   const [r,t]=headLink(b),more=[...reposIn(t),...artsIn(t)].filter(n=>!r||low(n)!==low(r)).slice(0,3);
   return[r&&card(r,by),(t||!r)&&rich(t),...more.map(n=>card(n,by))];
+}
+/* Reviews come first: what the tool is in a few lines, then how to install it folded away, then what people said. */
+function reviewBody(b,by){
+  const [r,t]=headLink(b),[top,...more]=t.split(/\n[ \t]*\n/),about=more.filter(p=>p.startsWith('외부 후기는 ')),rest=more.filter(p=>!about.includes(p));
+  return[rich(top),h('details',{className:'how1'},h('summary',{},'설치와 주의할 점'),card(r,by),rest.length>0&&rich(rest.join('\n\n'))),h('h4',{id:'oc',hidden:true}),about.length>0&&h('p',{className:'from'},about.join('\n')),h('div',{id:'ol'})];
 }
 /* The address field a library board adds to the writing form. */
 function repoField(d,sel){
