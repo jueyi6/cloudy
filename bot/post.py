@@ -1,15 +1,18 @@
 """Cloudy봇: bot/posts의 글을 이슈로, 후기를 그 댓글로 올림. 형식은 bot/README.md 참고.
 
-python3 bot/post.py --check bot/posts/*.md 는 올리지 않고 형식만 검사함.
+python3 bot/post.py --check bot/posts/*.md 는 올리지 않고 형식을 검사하고, 낡아 보이는 것을 알려줌.
+python3 bot/post.py --sync 커밋 은 그 커밋 뒤로 바뀐 bot/posts를 게시판에 맞춤. 지운 글과 후기는 내림.
 python3 bot/post.py --videos 는 GitHub이 알려준 새 글이나 댓글에서 유튜브 영상만 찾아 카드 정보를 담아둠.
 python3 bot/post.py --say 는 주인이 Cloudy에서 부탁한 글이나 댓글을 봇 이름으로 올림. --box 는 그 부탁을 받을 이슈를 만듦.
 """
-import base64, json, os, re, subprocess, sys, time, urllib.error, urllib.request
+import base64, datetime, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
 NICK, LOG, BOT, BOX = 'Cloudy봇', 4, 'github-actions[bot]', '봇 우편함'
 REPO = os.environ.get('GITHUB_REPOSITORY', 'jueyi6/cloudy')
 VIDEO = re.compile(r'https://(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:[^\s#]*&)?v=|shorts/|live/)|youtu\.be/)([\w-]{11})(?![\w-])')
 
+# 지금 세대보다 옛날 모델 이름. 새 세대가 나오면 숫자를 올림.
+OLD = re.compile(r'(?:Sonnet|Opus|Haiku|소넷|오퍼스|하이쿠) ?[1-4](?:\.\d)?(?![\d.])', re.I)
 REVIEW = re.compile(r'(?:추천|애매|비추) · .+ · \d{4}-\d\d(?:-\d\d)?\n[\s\S]*\S[\s\S]*\nhttps://\S+\Z')
 
 
@@ -19,7 +22,12 @@ def source(text):
 
 def api(path, method=None, **data):
     cmd = ['gh', 'api', f'repos/{REPO}/{path}'] + (['-X', method] if method else []) + (['--input', '-'] if data else [])
-    out = subprocess.run(cmd, input=json.dumps(data) if data else None, capture_output=True, text=True)
+    for wait in (5, 20, 0):
+        out = subprocess.run(cmd, input=json.dumps(data) if data else None, capture_output=True, text=True)
+        # GitHub이 잠깐 막힌 거면 다시 해봄. 새로 올리는 건 두 번 올라갈 수 있어서 안 함.
+        if not wait or not re.search(r'HTTP 50[234]', out.stderr) or (data and not method):
+            break
+        time.sleep(wait)
     if out.returncode:
         sys.exit(f'{path}: {out.stderr.strip()}')
     return json.loads(out.stdout or 'null')
@@ -32,11 +40,16 @@ def pages(path):
         n += 1
 
 
-def read(path):
+def split(text):
     """첫 줄은 제목, 나머지는 '---' 줄로 나눔. 첫 덩어리가 본문이고 그다음은 댓글임."""
-    with open(path, encoding='utf-8') as f:
-        title, _, rest = f.read().strip().partition('\n')
+    title, _, rest = text.strip().partition('\n')
     body, *comments = [p.strip() for p in ('\n' + rest).split('\n---\n')]
+    return title, body, comments
+
+
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        title, body, comments = split(f.read())
     if not title.startswith('[') or len(title) > 100 or not body or not all(comments):
         sys.exit(f'{path}: 제목은 [게시판]으로 시작하고, 본문과 댓글은 비어 있으면 안 됨')
     # Cloudy는 본문 20000자, 댓글 4000자까지만 보여줌.
@@ -48,6 +61,18 @@ def read(path):
     if len({source(c) for c in comments}) < len(comments):
         sys.exit(f'{path}: 원문 주소가 같은 후기가 있음')
     return title, body, comments
+
+
+def stale(body, comments):
+    """반년 넘은 후기와 옛날 모델 이야기. 내릴지는 사람이 정함."""
+    limit = (datetime.date.today() - datetime.timedelta(days=183)).isoformat()
+    for c in comments:
+        head = c.split('\n')[0]
+        if (head.rsplit(' · ', 1)[1] + '-31')[:10] < limit:
+            yield f'반년 넘은 후기: {head}'
+    for t in [body, *comments]:
+        for m in OLD.finditer(t):
+            yield f'옛날 모델: {m[0]}'
 
 
 def mine(path):
@@ -82,13 +107,16 @@ def videos(text, issues):
         print(f'{v} -> #{n}')
 
 
-def post(path):
+def post(path, was=None):
+    """was는 고치기 전 파일 내용. 제목이 바뀌었으면 그 글을 고치고, 파일에서 빠진 후기는 지움."""
     title, body, comments = read(path)
+    before, _, dropped = split(was) if was else (title, '', [])
     issues = mine('issues?state=all')
-    old = [i for i in issues if i['title'] == title]
+    old = [i for i in issues if i['title'] == title] or [i for i in issues if i['title'] == before]
     n = (old[0] if old else api('issues', title=title, body=body))['number']
-    if old and (old[0]['body'] or '').strip() != body:
-        api(f'issues/{n}', 'PATCH', body=body)
+    now = {'title': title, 'body': body, 'state': 'open'}
+    if old and (diff := {k: v for k, v in now.items() if (old[0][k] or '').replace('\r', '').strip() != v}):
+        api(f'issues/{n}', 'PATCH', **diff)
     # 원문 주소가 같은 후기는 고치고, 없는 것만 새로 올림. 중간에 끊긴 실행을 다시 돌려도 겹치지 않음.
     have = {source(x['body']): x for x in mine(f'issues/{n}/comments')}
     for c in comments:
@@ -100,9 +128,29 @@ def post(path):
             api(f'issues/comments/{was["id"]}', 'PATCH', body=c)
         else:
             api(f'issues/{n}/comments', body=c)
+    # 이 파일에 있던 후기만 지움. 다른 데서 단 댓글은 안 건드림.
+    for u in {source(c) for c in dropped} - {source(c) for c in comments}:
+        if u in have:
+            api(f'issues/comments/{have[u]["id"]}', 'DELETE')
     for t in [body, *comments]:
         videos(t, issues)
     print(f'{path} -> #{n}')
+
+
+def sync(before):
+    git = lambda *a: subprocess.run(['git', *a], check=True, capture_output=True, text=True).stdout
+    out = git('diff', '--name-status', '--no-renames', '-z', before, 'HEAD', '--', 'bot/posts/*.md').split('\0')
+    changes = list(zip(out[1::2], out[::2]))
+    for path, kind in changes:
+        if kind != 'D':
+            post(path, git('show', f'{before}:{path}') if kind == 'M' else None)
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'posts')
+    alive = {read(os.path.join(folder, f))[0] for f in os.listdir(folder) if f.endswith('.md')}
+    gone = {split(git('show', f'{before}:{path}'))[0] for path, kind in changes if kind == 'D'} - alive
+    for i in mine('issues?state=open') if gone else []:
+        if i['title'] in gone:
+            api(f'issues/{i["number"]}', 'PATCH', state='closed', state_reason='not_planned')
+            print(f'#{i["number"]} 내림')
 
 
 def box():
@@ -135,6 +183,8 @@ if __name__ == '__main__':
         for p in args[1:]:
             t, b, c = read(p)
             print(f'{p}: {t} (댓글 {len(c)}개)')
+            for x in stale(b, c):
+                print(f'  확인해볼 것 - {x}')
     elif args == ['--box']:
         box()
     elif args in (['--say'], ['--videos']):
@@ -148,5 +198,8 @@ if __name__ == '__main__':
     else:
         if not any(c['body'].startswith('/nick ') for c in mine(f'issues/{LOG}/comments')):
             api(f'issues/{LOG}/comments', body=f'/nick {NICK}')
-        for p in args:
-            post(p)
+        if args[:1] == ['--sync']:
+            sync(args[1])
+        else:
+            for p in args:
+                post(p)
