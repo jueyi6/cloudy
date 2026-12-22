@@ -2,6 +2,7 @@
 https://github.com/mattpocock/skills
 
 스킬 묶음. 제일 유명한 건 /grill-me로, 만들기 전에 정할 것부터 물어봄.
+![/grill-me 실행 결과](grill-me.webp)
 
 ```
 claude plugin install mattpocock-skills@claude-plugins-official

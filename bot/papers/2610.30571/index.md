@@ -45,6 +45,8 @@ When a repository's documentation and its existing code disagree, follow the con
 
 프로젝트마다 고를 것이 네댓 가지라, 조건마다 모두 720번의 선택을 셌다.
 
+![코드를 따른 비율](chart.webp)
+
 | | 문장 없음 | 문장 있음 |
 |---|---|---|
 | 기존 코드를 따름, 전체 | 4.2% | **91.4%** |

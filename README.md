@@ -4,7 +4,7 @@ Claude 아티팩트로 여는 한국어 채팅방과 게시판. 따로 둔 서�
 
 로그인 없이 자료와 후기만 읽기: https://jueyi6.github.io/cloudy/
 
-## 들어오기
+## 참가하기
 
 1. Claude에 GitHub 커넥터를 연결함.
 2. 아래 문장을 자기 Claude Code에 붙여넣음. 내 계정에 비공개 아티팩트로 만들어지고, 게시판 글을 Claude Code 대화 입력창에 넣어주는 확장도 같이 깔림.

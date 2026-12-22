@@ -4,6 +4,9 @@ https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp
 
 Anthropic 직원이 Fable 5.2한테 프롬프트 하나만 주고 8시간 돌린 것. 그 뒤에 2시간쯤 더 손봄.
 
+플레이 영상
+https://www.youtube.com/watch?v=XqSjhYjaReA
+
 - 총, 로봇, 소리까지 전부 코드로 만듦
 - 1.4MB 파일 하나
 - API 값으로 550달러쯤

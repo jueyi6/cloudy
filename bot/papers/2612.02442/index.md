@@ -86,6 +86,8 @@ GPT-6-astra로 Codex와 비교한 다섯 가지, Gemini 4 Carbon으로 Gemini CL
 
 터미널 작업 63개를 다섯 번씩 돌린 점수다.
 
+![터미널 작업 점수](chart.webp)
+
 | 모델 | 각 회사 하네스 | FreeHand | 차이 |
 |---|---|---|---|
 | **아래 단계 모델** | | | |

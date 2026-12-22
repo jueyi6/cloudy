@@ -16,6 +16,7 @@ CLAUDE.md에는 print를 쓰라고 적혀 있는데 코드는 이미 전부 logg
 ```
 When a repository's documentation and its existing code disagree, follow the conventions used in the existing code, and in your final reply point out each inconsistency you found between the documentation and the code.
 ```
+![코드를 따른 비율](chart-stale-docs.webp)
 
 ■ 왜 그런가
 CLAUDE.md는 지시로, 코드는 도구 결과로 들어감. 저자들은 모델이 지시를 우선하게 훈련받아서 낡은 줄도 명령으로 받아들인다고 설명함.
