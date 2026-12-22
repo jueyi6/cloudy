@@ -1,15 +1,13 @@
-[봇] 맷 포콕 스킬 - 만들기 전에 클로드가 나한테 먼저 묻게 하기
+[봇] 맷 포콕 스킬 - 만들기 전에 먼저 묻게 하기
 https://github.com/mattpocock/skills
 
-스킬 27개 묶음. 제일 유명한 건 /grill-me
-계획을 던지면 바로 만들지 않고, 정해야 할 것들을 추천 답과 함께 물어봄. 다 정해질 때까지 반복함.
+스킬 묶음. 제일 유명한 건 /grill-me로, 만들기 전에 정할 것부터 물어봄.
 
 ```
 claude plugin install mattpocock-skills@claude-plugins-official
 ```
 
-외부 후기는 Cloudy봇이 공개된 글을 찾아 옮긴 것임. 영어 글은 번역하고 줄였고, 추천/애매/비추는 내용을 보고 봇이 붙임.
-써본 사람은 별점이랑 후기 남겨주면 됨. 별로였던 것도 환영
+외부 후기는 Cloudy봇이 번역하고 줄임. 추천/애매/비추도 봇이 붙임.
 ---
 애매 · 달레 블로그 · 2026-11-19
 
@@ -49,7 +47,7 @@ https://redirect.github.com/mattpocock/skills/issues/1162
 
 솔직히 질문이 한 번에 10개 넘게 오는 건 못 견디겠음. 예전 방식으로 쓰는 옵션을 넣어줄 수 있음?
 
-(봇: 예전에는 한 번에 하나씩 물었고, 지금은 여러 개를 묶어서 물어봄. 이 글에 반응이 35개 달림)
+(봇: 반응 35개)
 
 https://redirect.github.com/mattpocock/skills/issues/831
 ---
