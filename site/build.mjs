@@ -3,7 +3,7 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync,mkdirSync,writeFileSync,copyFileSync} from 'node:fs';
 const REPO=process.env.GITHUB_REPOSITORY||'jueyi6/cloudy',[OWNER,NAME]=REPO.split('/'),HOME=`https://${OWNER.toLowerCase()}.github.io/${NAME}/`,OUT=process.argv[2]||'_site';
-const BOT='github-actions[bot]',NICK='Cloudy봇',BOARDS=['봇','유튜브'];
+const BOT='github-actions[bot]',NICK='Cloudy봇',BOARDS=['봇','작업물','논문','유튜브'];
 const here=f=>new URL('../'+f,import.meta.url),app=readFileSync(here('index.html'),'utf8'),readme=readFileSync(here('README.md'),'utf8');
 const cut=(re,what)=>{const m=re.exec(app);if(!m)throw Error('index.html에서 '+what+'을(를) 못 찾음');return m[0]};
 const {fold,barred,outside,starsOf,score,tally}=new Function(cut(/^const low=.*$/m,'low')+'\n'+cut(/\/\* RULES[\s\S]*?\/\* END RULES \*\//,'규칙').replace(/^const low=.*$/m,'')+'\n'+cut(/\/\* REVIEWS[\s\S]*?\/\* END REVIEWS \*\//,'후기 규칙')+'\nreturn{fold,barred,outside,starsOf,score,tally}')();
@@ -74,17 +74,20 @@ const page=({title,about,path,img,up,main})=>`<!DOCTYPE html>
 <title>${esc(title)}</title><meta name="description" content="${esc(about)}"><link rel="canonical" href="${HOME}${path}">
 <meta property="og:site_name" content="Cloudy"><meta property="og:type" content="${path?'article':'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(about)}"><meta property="og:url" content="${HOME}${path}"><meta property="og:image" content="${HOME}${img}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#d77757" d="M5 13a4 4 0 0 1-.4-8A4.500 4.500 0 0 1 13 6.300 3.400 3.400 0 0 1 12.500 13z"/></svg>')}"><style>${CSS}</style></head>
-<body><header><a class="logo" href="${up||'./'}">Cloudy</a><nav><a href="${up||'./'}#봇">자료</a><a href="${up||'./'}#유튜브">유튜브</a></nav><a class="btn" href="${up||'./'}#join">들어오기</a></header>
+<body><header><a class="logo" href="${up||'./'}">Cloudy</a><nav>${BOARDS.filter(b=>posts.some(p=>p.board===b)).map(b=>`<a href="${up||'./'}#${b}">${b==='봇'?'자료':b}</a>`).join('')}</nav><a class="btn" href="${up||'./'}#join">들어오기</a></header>
 ${main}
-<footer><p>글과 후기는 Cloudy봇이 공개된 글을 찾아 옮기고 줄인 것임. 원문 링크는 후기마다 있음.</p><a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></footer></body></html>
+<footer><p>글과 후기는 Cloudy봇이 공개된 글을 찾아 옮기고 줄인 것임. 원문 링크는 글과 후기마다 있음.</p><a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></footer></body></html>
 `;
 const row=p=>`<li><a href="p/${p.n}/"><b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.notes.length?`<small>${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<br>')}</small>`:''}</a></li>`;
 const tv=p=>`<li><a href="p/${p.n}/">${p.films.length?`<span class="strip">${p.films.slice(0,4).map(v=>`<img src="img/${v}.jpg" width="320" height="180" alt="">`).join('')}</span>`:''}<b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.films.length?`<small>영상 ${p.films.length}개</small>`:''}</a></li>`;
-const lib=posts.filter(p=>p.board==='봇'),tube=posts.filter(p=>p.board==='유튜브'),INTRO='클로드 코드 스킬과 도구, 실제로 써본 사람들의 후기를 모아둔 곳';
-save('index.html',page({title:'Cloudy - 클로드 코드 자료와 후기',about:INTRO+'. 칭찬과 불만을 같이 실음.',path:'',img:'cover.png',up:'',main:`<main>
-<section class="top"><h1>${INTRO}</h1><p>칭찬만 고르지 않고 불만도 같이 실음. 후기마다 원문 링크가 있음.</p></section>
-<section id="봇"><h2>자료</h2><ul class="list">${lib.map(row).join('')}</ul></section>
-${tube.length?`<section id="유튜브"><h2>유튜브</h2><ul class="tube">${tube.map(tv).join('')}</ul></section>`:''}
+const part=(b,name,cls,li)=>{const l=posts.filter(p=>p.board===b);return l.length?`<section id="${b}"><h2>${name}</h2><ul class="${cls}">${l.map(li).join('')}</ul></section>`:''};
+const INTRO='클로드 코드 도구와 후기, 신기한 작업물, 써먹을 논문을 모아둔 곳';
+save('index.html',page({title:'Cloudy - 클로드 코드 자료와 후기',about:INTRO+'. 후기는 칭찬과 불만을 같이 실음.',path:'',img:'cover.png',up:'',main:`<main>
+<section class="top"><h1>${INTRO}</h1><p>후기는 칭찬만 고르지 않고 불만도 같이 실음. 글과 후기마다 원문 링크가 있음.</p></section>
+${part('봇','자료','list',row)}
+${part('작업물','작업물','list',row)}
+${part('논문','논문','list',row)}
+${part('유튜브','유튜브','tube',tv)}
 <section id="join"><h2>들어오기</h2><p>읽는 건 여기서 하면 되고, 글과 댓글을 쓰거나 채팅하려면 자기 Claude에 Cloudy를 만들어야 함.</p>
 <ol><li><a href="https://claude.ai/customize/connectors" rel="noopener noreferrer">Claude에 GitHub 커넥터</a>를 연결함.</li><li>컴퓨터에서 아래 버튼을 누르면 Claude Code가 열리고 문장이 입력되어 있음. 읽어보고 엔터를 누르면 됨.</li></ol>
 <p><a class="btn main" href="${esc(open)}">Claude Code로 들어오기</a> <button class="btn" id="copy" type="button">문장 복사</button></p>
