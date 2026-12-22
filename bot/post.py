@@ -1,15 +1,17 @@
 """Cloudy봇: bot/posts의 글을 이슈로, 후기를 그 댓글로 올림. 형식은 bot/README.md 참고.
 
 python3 bot/post.py --check bot/posts/*.md 는 올리지 않고 형식만 검사함.
+python3 bot/post.py --videos 는 GitHub이 알려준 새 글이나 댓글에서 유튜브 영상만 찾아 카드 정보를 담아둠.
 """
-import json, os, subprocess, sys, time
+import base64, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
 NICK, LOG, BOT = 'Cloudy봇', 4, 'github-actions[bot]'
 REPO = os.environ.get('GITHUB_REPOSITORY', 'jueyi6/cloudy')
+VIDEO = re.compile(r'https://(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:[^\s#]*&)?v=|shorts/|live/)|youtu\.be/)([\w-]{11})(?![\w-])')
 
 
-def api(path, **data):
-    cmd = ['gh', 'api', f'repos/{REPO}/{path}'] + (['--input', '-'] if data else [])
+def api(path, method=None, **data):
+    cmd = ['gh', 'api', f'repos/{REPO}/{path}'] + (['-X', method] if method else []) + (['--input', '-'] if data else [])
     out = subprocess.run(cmd, input=json.dumps(data) if data else None, capture_output=True, text=True)
     if out.returncode:
         sys.exit(f'{path}: {out.stderr.strip()}')
@@ -40,14 +42,47 @@ def mine(path):
     return [x for x in pages(path) if x['user']['login'] == BOT]
 
 
+def get(url):
+    with urllib.request.urlopen(url, timeout=30) as r:
+        return r.read()
+
+
+def videos(text, issues):
+    """글에 있는 유튜브 영상의 제목, 채널, 썸네일을 닫힌 이슈에 담아둠. Cloudy가 그걸 찾아서 링크를 카드로 바꿈.
+
+    아티팩트는 바깥 이미지를 못 불러와서 썸네일도 글자로 담음. 한 글에 4개까지."""
+    done = {i['title'] for i in issues}
+    for v in list(dict.fromkeys(VIDEO.findall(text)))[:4]:
+        if f'[영상] {v}' in done:
+            continue
+        try:
+            x = json.loads(get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v={v}'))
+            pic = base64.b64encode(get(f'https://i.ytimg.com/vi/{v}/mqdefault.jpg')).decode()
+        except urllib.error.HTTPError as e:
+            print(f'{v}: 볼 수 없는 영상이라 건너뜀 ({e.code})')
+            continue
+        info = json.dumps({'title': x['title'][:200], 'by': x['author_name'][:100]})
+        # 제목에 든 @이름이 알림으로 가거나 태그로 읽히지 않게 함.
+        for c in '@<>&':
+            info = info.replace(c, f'\\u{ord(c):04x}')
+        n = api('issues', title=f'[영상] {v}', body=f'{info}\ndata:image/jpeg;base64,{pic}')['number']
+        api(f'issues/{n}', 'PATCH', state='closed')
+        print(f'{v} -> #{n}')
+
+
 def post(path):
     title, body, comments = read(path)
-    old = [i for i in mine('issues?state=all') if i['title'] == title]
+    issues = mine('issues?state=all')
+    old = [i for i in issues if i['title'] == title]
     n = (old[0] if old else api('issues', title=title, body=body))['number']
+    if old and (old[0]['body'] or '').strip() != body:
+        api(f'issues/{n}', 'PATCH', body=body)
     # 중간에 끊긴 실행을 다시 돌리면 남은 댓글부터 이어서 올림.
     for c in comments[len(mine(f'issues/{n}/comments')):]:
         time.sleep(2)
         api(f'issues/{n}/comments', body=c)
+    for t in [body, *comments]:
+        videos(t, issues)
     print(f'{path} -> #{n}')
 
 
@@ -57,6 +92,12 @@ if __name__ == '__main__':
         for p in args[1:]:
             t, b, c = read(p)
             print(f'{p}: {t} (댓글 {len(c)}개)')
+    elif args == ['--videos']:
+        with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as f:
+            e = json.load(f)
+        text = (e.get('comment') or e['issue'])['body'] or ''
+        if VIDEO.search(text):
+            videos(text, mine('issues?state=all'))
     else:
         if not any(c['body'].startswith('/nick ') for c in mine(f'issues/{LOG}/comments')):
             api(f'issues/{LOG}/comments', body=f'/nick {NICK}')

@@ -1,0 +1,17 @@
+name: 유튜브 카드
+# 새 글, 댓글, 채팅에 유튜브 영상이 있으면 카드에 넣을 제목과 썸네일을 봇이 담아둠.
+on:
+  issues: { types: [opened, edited] }
+  issue_comment: { types: [created, edited] }
+permissions:
+  contents: read
+  issues: write
+jobs:
+  card:
+    if: contains(github.event.comment.body || github.event.issue.body, 'youtu')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 bot/post.py --videos

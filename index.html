@@ -23,7 +23,7 @@ h1{color:var(--claude);margin-bottom:14px}
 .stop[aria-current=true]{color:var(--text);font-weight:700;border-bottom-color:var(--claude)}
 .knob{display:flex;word-break:keep-all;justify-content:space-between;align-items:center;gap:8px;line-height:1.35}.knob b{flex:none;font-weight:400;font-size:12px}.knob[aria-pressed=true] b{color:var(--success);font-weight:600}
 #mid{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100dvh}
-#band{padding:14px 20px 8px;display:flex;align-items:center;gap:12px}#band div{flex:1;display:flex;gap:4px 12px;flex-wrap:wrap}#band p{color:var(--inactive)}
+#band{padding:14px 20px 8px;display:flex;align-items:center;gap:12px}#band div{flex:1;display:flex;gap:4px 12px;flex-wrap:wrap}#band #trail{flex:none;gap:0;margin-left:-8px}#trail .line{min-width:36px;padding:0;font-size:18px;line-height:1}#trail .line:hover:enabled{color:var(--text)}#trail .line:disabled{opacity:.35;cursor:default}#band p{color:var(--inactive)}
 #view{overflow-y:auto;overscroll-behavior:contain}
 .tabs{display:flex;gap:16px;padding:0 20px 6px;align-items:center;border-bottom:1px solid var(--rule)}.tabs button{min-height:32px;color:var(--inactive)}.tabs button[aria-pressed=true]{color:var(--text);font-weight:700}.tabs input{margin-left:auto;flex:0 1 190px;font-size:14px;padding:4px 10px}.tabs{padding-bottom:8px}
 .post{display:grid;grid-template-columns:minmax(0,1fr) 62px 110px 46px;gap:14px;align-items:center;width:100%;padding:0 20px;min-height:34px}
@@ -36,7 +36,7 @@ article{padding:8px 20px 28px;max-width:800px}article h3{font-size:17px;line-hei
 .meta{color:var(--inactive);display:flex;gap:0 12px;flex-wrap:wrap;align-items:center}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere}.txt a{color:var(--permission)}article>.txt{margin:16px 0 22px}
 .day{display:flex;gap:10px;align-items:center;color:var(--inactive);font-size:13px;margin:12px 0 4px}.day::before,.day::after{content:'';flex:1;border-top:1px solid var(--rule)}
-.pic{display:block;margin:4px 0;color:var(--inactive);max-width:100%}.pic img{display:block;max-width:100%;max-height:280px;width:auto;height:auto;border-radius:6px}article>.txt .pic img{max-height:70vh}.wide img{display:block;max-width:100%;max-height:75vh;margin:auto}dialog.wide{width:max-content;max-width:calc(100vw - 32px)}
+.pic{display:block;margin:4px 0;color:var(--inactive);max-width:100%}.pic img{display:block;max-width:100%;max-height:280px;width:auto;height:auto;border-radius:6px}article>.txt .pic img{max-height:70vh}.vid{display:grid;width:320px;max-width:100%;margin:6px 0;border:1px solid var(--subtle);border-radius:8px;overflow:hidden;color:inherit;text-decoration:none;white-space:normal}.vid img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}.vid b{margin:8px 12px 0;overflow-wrap:anywhere;word-break:keep-all}.vid small{margin:2px 12px 10px;color:var(--inactive);font-size:13px}.vid:hover b{color:var(--permission)}.wide img{display:block;max-width:100%;max-height:75vh;margin:auto}dialog.wide{width:max-content;max-width:calc(100vw - 32px)}
 .rx{display:flex;gap:4px;flex-wrap:wrap}.say .rx{margin:4px 0 2px}.rx:empty{display:none}.rx button{border:1px solid transparent;background:var(--userMessageBackground);border-radius:12px;padding:0 8px;min-height:24px;font-size:12px;line-height:22px}.rx button:hover{border-color:var(--claude)}#dl .rx button{min-height:40px;padding:0 10px;font-size:18px;border-radius:8px}
 .hey{box-shadow:inset 2px 0 var(--claude);background:color-mix(in srgb,var(--claude) 9%,transparent)}.me{color:var(--claude);font-weight:700}
 .vote{display:flex;gap:8px}.vote button{min-height:36px;padding:0 12px;border:1px solid var(--subtle);border-radius:6px}.vote button:hover{border-color:var(--claude);color:var(--claude)}
@@ -80,7 +80,7 @@ dialog{border:1px solid var(--permission);border-radius:8px;background:var(--bg)
 @media(max-width:600px){.post:not(.person){grid-template-columns:minmax(0,1fr) 72px 40px;gap:10px}.post:not(.person) small:first-of-type{display:none}.tabs{flex-wrap:wrap}.tabs input{flex:1 1 120px}}
 @media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 48px}#mid,#chat{display:none;height:auto;min-height:0;border:0}#head h1,#dmb{display:none}#head{padding-left:10px}#alarm{line-height:20px;min-height:36px;text-align:right}body[data-pane=mid] #mid,body[data-pane=chat] #chat{display:grid}#dock{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--rule)}#dock button{text-align:center;color:var(--inactive)}#dock button[aria-current=true]{color:var(--permission)}.stop,.line,.act,.btn,.vote button{min-height:44px}.post{min-height:46px}#warn{bottom:118px}}
 </style></head><body data-pane="mid">
-<main id="mid"><header id="head"><h1>Cloudy</h1><nav id="stops" aria-label="게시판"></nav><button class="line" id="dmb" type="button">쪽지</button><button class="line" id="more" type="button" popovertarget="menu">메뉴</button></header><div id="menu" popover><button class="line" id="pop" type="button" hidden></button><button class="line" id="top" type="button" hidden></button><button class="line" id="stay" type="button" hidden></button><button class="line" id="bell" type="button" hidden></button><button class="line" id="mine" type="button">내 설정</button><button class="line" id="office" type="button" hidden>운영실</button><button class="line" id="newer" type="button" hidden>새 버전으로 업데이트</button><button class="line" id="invite" type="button">들어오는 방법</button></div><header id="band"><div><h2 id="bt"></h2><p id="bd"></p></div><button class="line me" id="alarm" type="button" hidden></button><button class="btn" id="write" type="button">글쓰기</button></header><div id="bars"><button class="bar1" id="nbar" type="button" hidden></button><button class="bar1" id="dbar" type="button" hidden></button></div><div id="view"></div></main>
+<main id="mid"><header id="head"><h1>Cloudy</h1><nav id="stops" aria-label="게시판"></nav><button class="line" id="dmb" type="button">쪽지</button><button class="line" id="more" type="button" popovertarget="menu">메뉴</button></header><div id="menu" popover><button class="line" id="pop" type="button" hidden></button><button class="line" id="top" type="button" hidden></button><button class="line" id="stay" type="button" hidden></button><button class="line" id="bell" type="button" hidden></button><button class="line" id="mine" type="button">내 설정</button><button class="line" id="office" type="button" hidden>운영실</button><button class="line" id="newer" type="button" hidden>새 버전으로 업데이트</button><button class="line" id="invite" type="button">들어오는 방법</button></div><header id="band"><div id="trail"><button class="line" id="back" type="button" aria-label="뒤로" title="뒤로" disabled>←</button><button class="line" id="next" type="button" aria-label="앞으로" title="앞으로" disabled>→</button></div><div><h2 id="bt"></h2><p id="bd"></p></div><button class="line me" id="alarm" type="button" hidden></button><button class="btn" id="write" type="button">글쓰기</button></header><div id="bars"><button class="bar1" id="nbar" type="button" hidden></button><button class="bar1" id="dbar" type="button" hidden></button></div><div id="view"></div></main>
 <section id="chat" aria-label="실시간 채팅"><header><div id="rooms" role="group" aria-label="채팅 채널"></div></header><div id="talk" tabindex="0" aria-label="채팅 메시지"></div>
 <button class="btn" id="jump" type="button" hidden></button><form id="cf"><div class="re" id="re" hidden></div><div id="ac"></div><div class="cw"><textarea id="msg" maxlength="1000" aria-label="채팅 입력" placeholder="한마디"></textarea><button class="btn">전송</button></div><span id="state" role="status"></span></form></section>
 <nav id="dock" aria-label="화면"><button type="button" data-p="mid">게시판</button><button type="button" data-p="dm">쪽지</button><button type="button" data-p="chat">채팅</button></nav>
@@ -92,7 +92,7 @@ const ROOM={theme:{},server:'github',owner:'jueyi6',repo:'cloudy',best:10,rooms:
  /* Closed since, kept so the log can name and restore them. */
  was:{rooms:[[2,'클로드'],[3,'자랑']],boards:[['클로드','Claude 쓰는 얘기, 삽질, 요령'],['자랑','만든 것 보여주기'],['질문','모르면 물어보기'],['게임','하는 게임, 할 게임'],['음식','오늘 먹은 것']]}};
 /* Goes up by one with every version the first channel's text announces. */
-const VER=1;
+const VER=2;
 const TOOLS=['get_me','issue_read','list_issues','issue_write','add_issue_comment','update_issue_comment','search_issues','search_repositories','get_latest_release'];
 const ALL='전체',PER=100,GONE='(삭제됨)',HOUR=36e5;
 const $=i=>document.getElementById(i);
@@ -428,20 +428,20 @@ const talkers=()=>{const n=new Set(items(chat).filter(m=>Date.now()-Date.parse(m
 const when=t=>{const d=new Date(t),n=new Date;return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):d.toLocaleDateString('ko-KR',{month:'2-digit',day:'2-digit'}).replace(/\s/g,'').replace(/\.$/,'')};
 const PIC=/\[사진 (\d+)\]/g,bare=t=>t.replace(PIC,'(사진)').replace(/\s+/g,' ').trim();
 const inner=(x,a,b)=>{let i=0,j=x.length;if(a)while(x[i]==='\n')i++;if(b)while(j>i&&x[j-1]==='\n')j--;return x.slice(i,j)};
-function rich(t,most=LONGEST){
-  if(t.length>most){const d=rich(t.slice(0,most));d.append(' … (너무 길어서 여기까지만 보임)');return d}
-  const p=t.split(/^[ \t]*```[^\n`]*\n([\s\S]*?)(?:\n[ \t]*```[ \t]*$|(?![\s\S]))/m);if(p.length===1)return rich1(t);
-  const d=h('div',{className:'txt'});p.forEach((x,i)=>{if(i%2){const c=h('pre',{},x);d.append(h('div',{className:'code'},c,btn('line','복사',e=>copy(x,e.currentTarget))))}else{x=inner(x,i,i<p.length-1);if(x)d.append(...rich1(x).childNodes)}});return d;
+function rich(t,most=LONGEST,films=true){
+  if(t.length>most){const d=rich(t.slice(0,most),most,films);d.append(' … (너무 길어서 여기까지만 보임)');return d}
+  const p=t.split(/^[ \t]*```[^\n`]*\n([\s\S]*?)(?:\n[ \t]*```[ \t]*$|(?![\s\S]))/m);if(p.length===1)return rich1(t,films);
+  const d=h('div',{className:'txt'});p.forEach((x,i)=>{if(i%2){const c=h('pre',{},x);d.append(h('div',{className:'code'},c,btn('line','복사',e=>copy(x,e.currentTarget))))}else{x=inner(x,i,i<p.length-1);if(x)d.append(...rich1(x,films).childNodes)}});return d;
 }
-function rich1(t){
-  const d=h('div',{className:'txt'});let i=0,shots=0;
+function rich1(t,films){
+  const d=h('div',{className:'txt'});let i=0,shots=0,reels=0;
   for(const m of t.matchAll(/https:\/\/[^\s<>"']+|\[사진 (\d+)\]\n?|@[A-Za-z\d][A-Za-z\d-]{0,38}|@[^\s@]+/g)){
     d.append(t.slice(i,m.index));i=m.index+m[0].length;
     if(m[1]){if(++shots>20){if(shots===21)d.append('(사진이 너무 많아서 20장까지만 보임)');continue}d.append(picture(+m[1],shots>4))}else if(m[0][0]==='@'){
       const a=m[0].slice(1),mine=me&&nick(me.login);
       if(me&&low(a)===low(me.login))d.append(h('span',{className:'me'},'@'+mine));else if(me&&a.startsWith(mine))d.append(h('span',{className:'me'},'@'+mine),a.slice(mine.length));else d.append('@'+nick(a));
     }
-    else d.append(h('a',{href:m[0],target:'_blank',rel:'noopener noreferrer'},m[0]));
+    else{const a=h('a',{href:m[0],target:'_blank',rel:'noopener noreferrer'},m[0]),v=films&&FILM.exec(m[0])?.[1];d.append(a);if(v&&++reels<=4)film(a,v)}
   }
   d.append(t.slice(i));return d;
 }
@@ -462,6 +462,25 @@ function picture(n,late){
     b.setAttribute('aria-label',nick(p.who)+'의 사진 크게 보기');b.replaceChildren(h('img',{src:p.src,width:p.w,height:p.h,alt:''}));b.onclick=()=>show(h('img',{src:p.src,alt:nick(p.who)+'의 사진'}),btn('line','닫기',shut))&$('dlg').classList.add('wide');if(stuck)toEnd();
   }).catch(()=>{pics.delete(n);b.textContent='사진을 볼 수 없음. 눌러서 다시 시도';b.onclick=b.load})};
   if(pics.has(n))b.load();else if(late){b.textContent='사진 보기';b.onclick=b.load}else near1.observe(b);return b;
+}
+/* A YouTube address turns into a card. The page can load nothing from YouTube, so the bot keeps each video's title and
+   picture in a closed issue named after it, and only the bot's own are believed. Until one is found the address stays as it is. */
+const FILM=/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/,BOT='github-actions[bot]',films=new Map;
+function loadFilm(v){
+  if(!films.has(v))films.set(v,(async()=>{
+    const l=toList(await call('search_issues',{...at(),query:`"${v}" in:title is:closed`,perPage:10,fields:['number','title','user']})).issues.find(i=>i.title==='[영상] '+v&&i.user?.login===BOT);if(!l)throw 0;
+    const i=toIssue(await call('issue_read',{method:'get',...at(l.number)},{staleTime:HOUR,gcTime:HOUR})),[,info,src]=/^(\{.*\})\s+(data:image\/jpeg;base64,[A-Za-z\d+/=]+)$/.exec(i.body?.trim()??'')??[];
+    if(i.user?.login!==BOT||!info)throw 0;const x=JSON.parse(info);return{title:String(x.title),by:String(x.by),src};
+  })().catch(e=>{films.delete(v);throw e}));
+  return films.get(v);
+}
+/* The bot needs a moment with a video nobody posted before, so a miss is asked again twice. */
+function film(a,v,left=[20,60]){
+  a.load=()=>loadFilm(v).then(x=>{
+    const t=a.nextSibling;if(t?.nodeType===3&&t.data[0]==='\n')t.data=t.data.slice(1);
+    a.replaceWith(h('a',{className:'vid',href:a.href,target:'_blank',rel:'noopener noreferrer'},h('img',{src:x.src,width:320,height:180,alt:''}),h('b',{},x.title),h('small',{},x.by+' · YouTube')));if(stuck)toEnd();
+  }).catch(()=>{const s=left.shift();if(s)setTimeout(()=>{if(a.isConnected)a.load()},s*1000)});
+  if(films.has(v))a.load();else near1.observe(a);
 }
 /* PICBYTES: a picture as text, 14 bits a letter, so one issue body (65,536 letters) holds 112,000 bytes. */
 const CUT=112000,MOST=3,DENSE=/^(webp|jpeg|png|gif) ([1-3]) (\d{1,6}) ([\u4e00-\u8dff]+)$/;
@@ -596,7 +615,23 @@ function drawStops(){
   const [t,d]=view.k==='dm'?[full(view.who),'둘만 읽을 수 있는 쪽지']:off?ONES[k]:[board===ALL?'전체':board,board===ALL?'모든 게시판의 새 글':b.get(board)];$('bt').textContent=t;$('bd').textContent=d;
 }
 function drawAll(){drawStops();drawDraftBar();drawRooms();drawAlarm();drawChat();drawView();if(view.k==='post')drawPost()}
-function go(v,b=board){if(view.k==='write')keep();if(reply&&reply.f===post)reply=null;if(v.k!=='list'||view.k!=='list')$('view').replaceChildren();if(b!==board){find='';hits=new Set;$('q')&&($('q').value='')}view=v;board=b;sigs={};if(v.k!=='post')post=null;if(v.k!=='dm')dm=null;document.body.dataset.pane='mid';dock();drawAll();$('view').scrollTop=0;lastLive=Date.now()}
+/* The pages seen here, kept like a browser's: each remembers its board, tab, search and how far down it was. */
+const trail={back:[],next:[],busy:false},where=(v,b)=>JSON.stringify([v.k,v.n??v.who??v.id??(v.k==='list'?b:0)]),spot=()=>({v:view,b:board,tab,find,hits,y:$('view').scrollTop});
+const drawTrail=()=>{$('back').disabled=!trail.back.length;$('next').disabled=!trail.next.length};
+function step(from,to){
+  const x=trail[from].pop();if(!x)return;trail[to].push(spot());trail.busy=true;
+  try{
+    if(view.k==='write')keep();board=x.b;tab=x.tab;find=x.find;hits=x.hits;if($('q'))$('q').value=find;
+    if(x.v.k==='post')open(x.v.n);else if(x.v.k==='dm')openDm(x.v.who);else go(x.v);
+  }finally{trail.busy=false}
+  drawTrail();if(x.v.k==='list')$('view').scrollTop=x.y;
+}
+const goBack=()=>step('back','next'),goNext=()=>step('next','back');
+$('back').onclick=goBack;$('next').onclick=goNext;
+/* The same keys and side buttons as a browser. Where text is typed, Alt and an arrow still move by a word. */
+addEventListener('keydown',e=>{const d=e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&{ArrowLeft:goBack,ArrowRight:goNext}[e.key];if(!d||$('dlg').open||e.target.closest?.('input,textarea,select'))return;e.preventDefault();d()});
+for(const k of ['mousedown','mouseup'])addEventListener(k,e=>{if(e.button!==3&&e.button!==4)return;e.preventDefault();if(k==='mouseup'&&!$('dlg').open)(e.button===3?goBack:goNext)()});
+function go(v,b=board){if(!trail.busy&&where(view,board)!==where(v,b)){trail.back.push(spot());trail.back.splice(0,trail.back.length-50);trail.next.length=0;drawTrail()}if(view.k==='write')keep();if(reply&&reply.f===post)reply=null;if(v.k!=='list'||view.k!=='list')$('view').replaceChildren();if(b!==board){find='';hits=new Set;$('q')&&($('q').value='')}view=v;board=b;sigs={};if(v.k!=='post')post=null;if(v.k!=='dm')dm=null;document.body.dataset.pane='mid';dock();drawAll();$('view').scrollTop=0;lastLive=Date.now()}
 const note=(t,...k)=>h('div',{className:'note'},t,...k);
 function drawView(){
   const V=$('view');$('write').hidden=view.k==='write'||view.k in ONES||view.k==='dm';V.className=view.k==='dm'?'solo':'';
@@ -1044,7 +1079,7 @@ function whisper(f,m,prev){
   return h('div',{className:'say'+(same?' same':''),style:hue(w)},btn('more','⋯',()=>show(h('h3',{},nick(w)),h('p',{className:'q'},t?bare(t).slice(0,80):f.bad.get(m.id)??''),t&&act('복사',()=>{shut();copy(t)}),t&&!mine&&act('✻ 내 세션에 넣기',()=>noteIn(w,t)),
     mine?act('지우기',()=>sure('이 쪽지를 지울까?','두 사람의 화면에서 모두 사라짐. 상대가 이미 읽었을 수는 있음.','지우기',async()=>{try{await call('update_issue_comment',{...at(),comment_id:m.id,body:GONE});await fresh(f,m.id);sigs.dm=0;drawDm()}catch(e){warn(why(e))}}),true):null,
     !mine&&t&&!mod()?act('신고',()=>tattle(f,m,t),true):null,!mine&&mod()&&(boss()||!rank(w))&&rank(w)!=='방장'?act('제재',()=>ban(w),true):null,btn('line','닫기',shut)),{'aria-label':nick(w)+'의 쪽지 메뉴'}),
-    same?h('time',{className:'at'},clock(m.created_at)):head(w,clock(m.created_at)),t==null?h('div',{className:'txt shut'},f.bad.get(m.id)??wait('여는 중','unseal')):rich(t.replace(PIC,'')),t&&!mine&&(t.length>150||t.includes('```')||t.split('\n').length>3)&&h('div',{className:'tools'},btn('','✻ 내 세션에 넣기',()=>noteIn(w,t))));
+    same?h('time',{className:'at'},clock(m.created_at)):head(w,clock(m.created_at)),t==null?h('div',{className:'txt shut'},f.bad.get(m.id)??wait('여는 중','unseal')):rich(t.replace(PIC,''),LONGEST,false),t&&!mine&&(t.length>150||t.includes('```')||t.split('\n').length>3)&&h('div',{className:'tools'},btn('','✻ 내 세션에 넣기',()=>noteIn(w,t))));
 }
 function tattle(f,m,t){
   const r=h('input',{maxLength:60,placeholder:'이유'});r.setAttribute('aria-label','신고 이유');
