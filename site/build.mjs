@@ -6,7 +6,7 @@ const REPO=process.env.GITHUB_REPOSITORY||'jueyi6/cloudy',[OWNER,NAME]=REPO.spli
 const BOT='github-actions[bot]',NICK='Cloudy봇',BOARDS=['봇','유튜브'];
 const here=f=>new URL('../'+f,import.meta.url),app=readFileSync(here('index.html'),'utf8'),readme=readFileSync(here('README.md'),'utf8');
 const cut=(re,what)=>{const m=re.exec(app);if(!m)throw Error('index.html에서 '+what+'을(를) 못 찾음');return m[0]};
-const {fold,barred}=new Function(cut(/^const low=.*$/m,'low')+'\n'+cut(/\/\* RULES[\s\S]*?\/\* END RULES \*\//,'규칙').replace(/^const low=.*$/m,'')+'\nreturn{fold,barred}')();
+const {fold,barred,outside,starsOf,score,tally}=new Function(cut(/^const low=.*$/m,'low')+'\n'+cut(/\/\* RULES[\s\S]*?\/\* END RULES \*\//,'규칙').replace(/^const low=.*$/m,'')+'\n'+cut(/\/\* REVIEWS[\s\S]*?\/\* END REVIEWS \*\//,'후기 규칙')+'\nreturn{fold,barred,outside,starsOf,score,tally}')();
 const COLORS=cut(/:root\{color-scheme:light dark;[\s\S]*?\}\n/,'색'),FILM=new RegExp(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/);
 
 const api=p=>JSON.parse(execFileSync('gh',['api',`repos/${REPO}/${p}`],{encoding:'utf8',maxBuffer:1<<28}));
@@ -17,7 +17,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 
 const issues=all('issues?state=all').filter(i=>!i.pull_request),mine=i=>i.user?.login===BOT;
 const log=/^운영 기록: (\d+)/m.exec(issues.find(i=>i.number===1)?.body??'')?.[1];if(!log)throw Error('운영 기록을 못 찾아서 멈춤');
-const S=fold(all(`issues/${log}/comments`),OWNER),seen=(k,x)=>mine(x)&&!barred(S,k,BOT,x.created_at,x.user.id);
+const S=fold(all(`issues/${log}/comments`),OWNER),shown=(k,x)=>!barred(S,k,x.user?.login,x.created_at,x.user?.id),seen=(k,x)=>mine(x)&&shown(k,x);
 const nowOf=b=>S.moved.get(b)??b;
 const save=(f,x)=>{mkdirSync(OUT+'/'+f.replace(/[^/]*$/,''),{recursive:true});writeFileSync(OUT+'/'+f,x)};
 
@@ -28,9 +28,9 @@ for(const i of issues.filter(mine)){
 }
 const posts=issues.filter(i=>i.state==='open'&&seen('p'+i.number,i)).map(i=>{
   const m=/^\[([^\]]+)\] ([\s\S]+)$/.exec(dec(i.title));if(!m||!BOARDS.includes(nowOf(m[1])))return;
-  const [,name,about]=/^(.+?) - (.+)$/s.exec(m[2])??[,m[2],''],body=dec(i.body).trim();
+  const [,name,about]=/^(.+?) - (.+)$/s.exec(m[2])??[,m[2],''],body=dec(i.body).trim(),said=i.comments?all(`issues/${i.number}/comments`).filter(c=>shown('c'+c.id,c)).map(c=>({...c,body:dec(c.body).trim()})):[];
   return{n:i.number,board:nowOf(m[1]),full:m[2],name,about,body,at:i.created_at,films:[...body.matchAll(/https:\/\/\S+/g)].map(u=>FILM.exec(u[0])?.[1]).filter(v=>films.has(v)),
-    notes:i.comments?all(`issues/${i.number}/comments`).filter(c=>seen('c'+c.id,c)).map(c=>dec(c.body).trim()):[]};
+    said,stars:score(said),notes:said.filter(mine).map(c=>outside(c.body)).filter(Boolean)};
 }).filter(Boolean).sort((a,b)=>b.n-a.n);
 
 const day=t=>new Date(t).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric'});
@@ -45,10 +45,15 @@ function rich(t,up){
     text();cards();return o;
   }).join('')).join('');
 }
-/* 후기: 첫 줄은 출처, 마지막 줄은 원문 주소. */
-function note(t,up){
-  const l=t.split('\n'),src=l.length>2&&l[0].includes(' · ')&&/^https:\/\/\S+$/.test(l.at(-1))&&l.at(-1);
-  return src?`<li><h3>${esc(l[0])}</h3>${rich(l.slice(1,-1).join('\n'),up)}<a class="src" href="${esc(src)}" rel="noopener noreferrer">원문 보기</a></li>`:`<li>${rich(t,up)}</li>`;
+const MARK={추천:'up',애매:'so',비추:'dn'},mark=(k,n='')=>`<span class="${MARK[k]}">${k}${n&&' '+n}</span>`;
+const note=(x,up)=>`<li><h3>${x.mark?mark(x.mark)+' ':''}${esc(x.from)}</h3>${rich(x.text,up)}<a class="src" href="${esc(x.url)}" rel="noopener noreferrer">원문</a></li>`;
+/* Cloudy 이용자의 댓글 글은 싣지 않고, 별점 평균과 사람 수만 보여줌. */
+const stars=p=>p.stars.n?`<span class="star">★ ${p.stars.avg}</span> (${p.stars.n}명)`:'',marks=p=>tally(p.notes).map(([k,n])=>mark(k,n)).join(' · ')||p.notes.length+'개';
+/* 도구 글은 별점과 소개 한 문단만 펼쳐두고, 설치 방법과 외부 후기는 접어둠. */
+function article(p,up){
+  if(!p.notes.length)return rich(p.body,up);
+  const [url,top,...more]=p.body.split(/\n[ \t]*\n|(?<=^https:\/\/\S+)\n/),about=more.filter(t=>t.startsWith('외부 후기는 ')),rest=more.filter(t=>!about.includes(t));
+  return`<p class="sum">${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<i></i>')}</p>${rich(top,up)}<details><summary>설치와 주의할 점</summary>${rich([url,...rest].join('\n\n'),up)}</details><details><summary>외부 후기 ${p.notes.length}개</summary>${about.length?`<div class="dim">${rich(about[0].split('\n')[0],up)}</div>`:''}<ul class="notes">${p.notes.map(x=>note(x,up)).join('')}</ul></details>`;
 }
 
 const ask=/```text\n([\s\S]*?)\n\s*```/.exec(readme)?.[1].trim();if(!ask)throw Error('README에서 들어오기 문장을 못 찾음');
@@ -62,13 +67,13 @@ const page=({title,about,path,img,up,main})=>`<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#d77757" d="M5 13a4 4 0 0 1-.4-8A4.500 4.500 0 0 1 13 6.300 3.400 3.400 0 0 1 12.500 13z"/></svg>')}"><style>${CSS}</style></head>
 <body><header><a class="logo" href="${up||'./'}">Cloudy</a><nav><a href="${up||'./'}#봇">자료</a><a href="${up||'./'}#유튜브">유튜브</a></nav><a class="btn" href="${up||'./'}#join">들어오기</a></header>
 ${main}
-<footer><p>글과 후기는 Cloudy봇이 공개된 글을 찾아 옮기고 줄인 것임. 원문 주소는 후기마다 있음.</p><a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></footer></body></html>
+<footer><p>글과 후기는 Cloudy봇이 공개된 글을 찾아 옮기고 줄인 것임. 원문 링크는 후기마다 있음.</p><a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></footer></body></html>
 `;
-const row=p=>`<li><a href="p/${p.n}/"><b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.notes.length?`<small>후기 ${p.notes.length}개</small>`:''}</a></li>`;
+const row=p=>`<li><a href="p/${p.n}/"><b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.notes.length?`<small>${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<br>')}</small>`:''}</a></li>`;
 const tv=p=>`<li><a href="p/${p.n}/">${p.films.length?`<span class="strip">${p.films.slice(0,4).map(v=>`<img src="img/${v}.jpg" width="320" height="180" alt="">`).join('')}</span>`:''}<b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.films.length?`<small>영상 ${p.films.length}개</small>`:''}</a></li>`;
 const lib=posts.filter(p=>p.board==='봇'),tube=posts.filter(p=>p.board==='유튜브'),INTRO='클로드 코드 스킬과 도구, 실제로 써본 사람들의 후기를 모아둔 곳';
 save('index.html',page({title:'Cloudy - 클로드 코드 자료와 후기',about:INTRO+'. 칭찬과 불만을 같이 실음.',path:'',img:'cover.png',up:'',main:`<main>
-<section class="top"><h1>${INTRO}</h1><p>칭찬만 고르지 않고 불만도 같이 실음. 후기마다 원문 주소가 있음.</p></section>
+<section class="top"><h1>${INTRO}</h1><p>칭찬만 고르지 않고 불만도 같이 실음. 후기마다 원문 링크가 있음.</p></section>
 <section id="봇"><h2>자료</h2><ul class="list">${lib.map(row).join('')}</ul></section>
 ${tube.length?`<section id="유튜브"><h2>유튜브</h2><ul class="tube">${tube.map(tv).join('')}</ul></section>`:''}
 <section id="join"><h2>들어오기</h2><p>읽는 건 여기서 하면 되고, 글과 댓글을 쓰거나 채팅하려면 자기 Claude에 Cloudy를 만들어야 함.</p>
@@ -80,10 +85,20 @@ ${tube.length?`<section id="유튜브"><h2>유튜브</h2><ul class="tube">${tube
 for(const p of posts){
   const about=(p.about||p.body.replace(/```[\s\S]*?```|https:\/\/\S+/g,'')).replace(/\s+/g,' ').trim().slice(0,150),i=posts.filter(x=>x.board===p.board),next=i[i.indexOf(p)+1]??(i[0]!==p&&i[0]);
   save(`p/${p.n}/index.html`,page({title:p.full,about,path:`p/${p.n}/`,img:p.films[0]?`img/${p.films[0]}.jpg`:'cover.png',up:'../../',main:`<main class="post"><article><h1>${esc(p.name)}</h1>${p.about?`<p class="sub">${esc(p.about)}</p>`:''}<p class="dim">${NICK} · <time datetime="${p.at}">${day(p.at)}</time></p>
-${rich(p.body,'../../')}</article>${p.notes.length?`<section><h2>후기 ${p.notes.length}개</h2><ul class="notes">${p.notes.map(t=>note(t,'../../')).join('')}</ul></section>`:''}
-<nav class="more">${next?`<a href="../${next.n}/">다음 글: ${esc(next.name)}</a>`:''}<a href="../../#join">써봤으면 들어와서 후기 남기기</a></nav></main>`}));
+${article(p,'../../')}</article>
+<nav class="more">${next?`<a href="../${next.n}/">다음 글: ${esc(next.name)}</a>`:''}<a href="../../#join">써봤으면 들어와서 별점과 후기 남기기</a></nav></main>`}));
 }
 save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['',...posts.map(p=>`p/${p.n}/`)].map(u=>`<url><loc>${HOME}${u}</loc></url>`).join('')}</urlset>\n`);
 save('404.html',page({title:'없는 글 - Cloudy',about:'지워졌거나 없는 글임.',path:'404.html',img:'cover.png',up:HOME,main:`<main><section class="top"><h1>지워졌거나 없는 글임</h1><p><a href="${HOME}">글 목록 보기</a></p></section></main>`}));
 copyFileSync(here('site/cover.png'),OUT+'/cover.png');
 console.log(`글 ${posts.length}개, 후기 ${posts.reduce((n,p)=>n+p.notes.length,0)}개, 영상 ${films.size}개`);
+
+/* 별점 준 후기가 받은 👍를 사람별로 더해 닫힌 이슈에 적어둠. Cloudy가 이름 옆에 보여줌. 자기 후기에 누른 건 빼고 셈. */
+if(process.env.TALLY)try{
+  const TITLE='도움된 후기 합계',sum={},put=(p,m,x)=>JSON.parse(execFileSync('gh',['api',`repos/${REPO}/${p}`,'-X',m,'--input','-'],{encoding:'utf8',input:JSON.stringify(x)}));
+  for(const p of posts)if(p.notes.length)for(const c of p.said)if(c.reactions?.['+1']&&!mine(c)&&starsOf(c.body)){
+    const who=c.user.login.toLowerCase(),n=all(`issues/comments/${c.id}/reactions?content=%2B1`).filter(r=>r.user?.login.toLowerCase()!==who).length;if(n)sum[who]=(sum[who]??0)+n;
+  }
+  const body=JSON.stringify(Object.fromEntries(Object.entries(sum).sort(([a],[b])=>a<b?-1:1))),was=issues.find(i=>i.title===TITLE&&mine(i));
+  if(!was)put(`issues/${put('issues','POST',{title:TITLE,body}).number}`,'PATCH',{state:'closed'});else if(was.body?.trim()!==body)put(`issues/${was.number}`,'PATCH',{body});
+}catch(e){console.log('::warning::도움된 후기 합계를 못 적었음: '+String(e.message).split('\n')[0])}

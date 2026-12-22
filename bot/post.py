@@ -10,6 +10,12 @@ NICK, LOG, BOT, BOX = 'Cloudy봇', 4, 'github-actions[bot]', '봇 우편함'
 REPO = os.environ.get('GITHUB_REPOSITORY', 'jueyi6/cloudy')
 VIDEO = re.compile(r'https://(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:[^\s#]*&)?v=|shorts/|live/)|youtu\.be/)([\w-]{11})(?![\w-])')
 
+REVIEW = re.compile(r'(?:추천|애매|비추) · .+ · \d{4}-\d\d(?:-\d\d)?\n[\s\S]*\S[\s\S]*\nhttps://\S+\Z')
+
+
+def source(text):
+    return text.replace('\r', '').strip().split('\n')[-1]
+
 
 def api(path, method=None, **data):
     cmd = ['gh', 'api', f'repos/{REPO}/{path}'] + (['-X', method] if method else []) + (['--input', '-'] if data else [])
@@ -36,6 +42,11 @@ def read(path):
     # Cloudy는 본문 20000자, 댓글 4000자까지만 보여줌.
     if len(body) > 20000 or any(len(c) > 4000 for c in comments):
         sys.exit(f'{path}: 너무 긴 글이나 댓글이 있음')
+    for c in comments:
+        if not REVIEW.match(c):
+            sys.exit(f'{path}: 후기 첫 줄은 "추천 · 출처 · 쓴 사람 · 날짜", 마지막 줄은 원문 주소여야 함: {c[:60]!r}')
+    if len({source(c) for c in comments}) < len(comments):
+        sys.exit(f'{path}: 원문 주소가 같은 후기가 있음')
     return title, body, comments
 
 
@@ -78,10 +89,17 @@ def post(path):
     n = (old[0] if old else api('issues', title=title, body=body))['number']
     if old and (old[0]['body'] or '').strip() != body:
         api(f'issues/{n}', 'PATCH', body=body)
-    # 중간에 끊긴 실행을 다시 돌리면 남은 댓글부터 이어서 올림.
-    for c in comments[len(mine(f'issues/{n}/comments')):]:
+    # 원문 주소가 같은 후기는 고치고, 없는 것만 새로 올림. 중간에 끊긴 실행을 다시 돌려도 겹치지 않음.
+    have = {source(x['body']): x for x in mine(f'issues/{n}/comments')}
+    for c in comments:
+        was = have.get(source(c))
+        if was and was['body'].replace('\r', '').strip() == c:
+            continue
         time.sleep(2)
-        api(f'issues/{n}/comments', body=c)
+        if was:
+            api(f'issues/comments/{was["id"]}', 'PATCH', body=c)
+        else:
+            api(f'issues/{n}/comments', body=c)
     for t in [body, *comments]:
         videos(t, issues)
     print(f'{path} -> #{n}')
