@@ -57,7 +57,7 @@ const stars=p=>p.stars.n?`<span class="star">★ ${p.stars.avg}</span> (${p.star
 function article(p,up){
   if(!p.notes.length)return rich(p.body,up);
   const [url,top,...more]=p.body.split(/\n[ \t]*\n|(?<=^https:\/\/\S+)\n/),about=more.filter(t=>t.startsWith('외부 후기는 ')),rest=more.filter(t=>!about.includes(t));
-  return`<p class="sum">${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<i></i>')}<i></i><a href="#write">후기 남기기</a></p>${rich(top,up)}<details><summary>설치와 주의할 점</summary>${rich([url,...rest].join('\n\n'),up)}</details><details><summary>외부 후기 ${p.notes.length}개</summary>${about.length?`<div class="dim">${rich(about[0].split('\n')[0],up)}</div>`:''}<ul class="notes">${p.notes.map(x=>note(x,up)).join('')}</ul></details>`;
+  return`<p class="sum">${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<i></i>')}<i></i><a href="#write">후기 남기기</a></p>${rich(top,up)}<details><summary>설치와 주의할 점</summary>${rich([url,...rest].join('\n\n'),up)}</details><details><summary>외부 후기 ${p.notes.length}개</summary>${about.length?`<div class="dim">${rich(about[0],up)}</div>`:''}<ul class="notes">${p.notes.map(x=>note(x,up)).join('')}</ul></details>`;
 }
 
 const ask=/```text\n([\s\S]*?)\n\s*```/.exec(readme)?.[1].trim();if(!ask)throw Error('README에서 들어오기 문장을 못 찾음');
@@ -65,10 +65,10 @@ const ask=/```text\n([\s\S]*?)\n\s*```/.exec(readme)?.[1].trim();if(!ask)throw E
 const open='claude-cli://open?q='+encodeURIComponent(`https://github.com/${REPO} README의 "들어오기" 2번 문장대로 내 Cloudy를 만들어줘.`);
 /* 후기는 GitHub 댓글이라 GitHub 계정만 있으면 남길 수 있음. 댓글 칸을 대신 채워줄 방법이 없어서, 복사해주고 그 글을 열어줌.
    첫 줄의 별은 Cloudy가 별점으로 읽는 형식이고, @와 <는 알림이나 태그가 되지 않게 Cloudy처럼 넓은 글자로 바꿈. */
-const write=p=>`<section id="write"><h2>써봤으면 후기 남기기</h2><form id="wf"><fieldset><legend>별점</legend>${[1,2,3,4,5].map(n=>`<label><input type="radio" name="s" value="${n}" aria-label="${n}점"><span aria-hidden="true">★</span></label>`).join('')}</fieldset>
+const write=p=>`<section id="write"><h2>후기 남기기</h2><form id="wf"><fieldset><legend>별점</legend>${[1,2,3,4,5].map(n=>`<label><input type="radio" name="s" value="${n}" aria-label="${n}점"><span aria-hidden="true">★</span></label>`).join('')}</fieldset>
 <label class="t">후기 (안 써도 됨)<textarea id="wt" maxlength="3000" rows="4" placeholder="어디에 썼는지, 뭐가 좋고 별로였는지"></textarea></label>
 <p><a class="btn main" id="wb" href="https://github.com/${REPO}/issues/${p.n}#issue-comment-box" target="_blank" rel="noopener noreferrer">복사하고 GitHub 열기</a></p><p id="wm" role="status"></p><pre id="wp" hidden></pre></form>
-<p class="dim">GitHub 계정이 있어야 함. 열린 페이지 맨 아래 댓글 칸에 붙여넣고 Comment를 누르면 됨. 내 GitHub 아이디로 누구나 볼 수 있게 올라가고, 이 페이지에는 별점 평균과 사람 수만 몇 분 뒤에 나옴.</p></section>
+<p class="dim">내 GitHub 아이디로 공개됨</p></section>
 <script>document.getElementById('wb').onclick=e=>{const g=i=>document.getElementById(i),s=+(document.querySelector('#wf input:checked')||{}).value,m=g('wm');if(!s){e.preventDefault();m.textContent='별점을 먼저 골라야 함.';return}
 const v='★'.repeat(s)+'☆'.repeat(5-s)+(g('wt').value.trim()?'\\n'+g('wt').value.trim().replace(/[@<&]/g,c=>({'@':'＠','<':'＜','&':'＆'})[c]):''),a=document.createElement('textarea');a.value=v;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();
 g('wp').hidden=ok;g('wp').textContent=v;m.textContent=ok?'복사됐음. 열린 GitHub 페이지의 댓글 칸에 붙여넣으면 됨.':'자동으로 복사가 안 됐음. 아래 글을 직접 복사해서 댓글 칸에 붙여넣으면 됨.'}</script>`;
@@ -81,29 +81,28 @@ const page=({title,about,path,img,up,main})=>`<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#d77757" d="M5 13a4 4 0 0 1-.4-8A4.500 4.500 0 0 1 13 6.300 3.400 3.400 0 0 1 12.500 13z"/></svg>')}"><style>${CSS}</style></head>
 <body><header><a class="logo" href="${up||'./'}">Cloudy</a><nav>${BOARDS.filter(b=>posts.some(p=>p.board===b)).map(b=>`<a href="${up||'./'}#${b}">${b==='봇'?'자료':b}</a>`).join('')}</nav><a class="btn" href="${up||'./'}#join">들어오기</a></header>
 ${main}
-<footer><p>글과 후기는 Cloudy봇이 공개된 글을 찾아 옮기고 줄인 것임. 원문 링크는 글과 후기마다 있음.</p><p><a href="${HOME}feed.xml">새 글 RSS</a> <a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></p></footer></body></html>
+<footer><p><a href="${HOME}feed.xml">새 글 RSS</a> <a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></p></footer></body></html>
 `;
 const row=p=>`<li><a href="p/${p.n}/"><b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.notes.length?`<small>${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<br>')}</small>`:made(p)?`<small>${made(p)}</small>`:''}</a></li>`;
 const tv=p=>`<li><a href="p/${p.n}/">${p.films.length?`<span class="strip">${p.films.slice(0,4).map(v=>`<img src="img/${v}.jpg" width="320" height="180" alt="">`).join('')}</span>`:''}<b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.films.length?`<small>영상 ${p.films.length}개</small>`:''}</a></li>`;
 const part=(b,name,cls,li)=>{const l=posts.filter(p=>p.board===b);return l.length?`<section id="${b}"><h2>${name}</h2><ul class="${cls}">${l.map(li).join('')}</ul></section>`:''};
-const INTRO='클로드 코드 도구와 후기, 신기한 작업물, 써먹을 논문을 모아둔 곳';
-save('index.html',page({title:'Cloudy - 클로드 코드 자료와 후기',about:INTRO+'. 후기는 칭찬과 불만을 같이 실음.',path:'',img:'cover.png',up:'',main:`<main>
-<section class="top"><h1>${INTRO}</h1><p>후기는 칭찬만 고르지 않고 불만도 같이 실음. 글과 후기마다 원문 링크가 있음.</p>${posts.length?`<p class="dim">마지막 새 글 <time datetime="${posts[0].at}">${day(posts[0].at)}</time></p>`:''}</section>
+const INTRO='클로드 코드 자료실';
+save('index.html',page({title:'Cloudy - '+INTRO,about:'클로드 코드 도구 후기, 작업물, 논문',path:'',img:'cover.png',up:'',main:`<main>
+<section class="top"><h1>${INTRO}</h1>${posts.length?`<p class="dim"><time datetime="${posts[0].at}">${day(posts[0].at)}</time> 업데이트</p>`:''}</section>
 ${part('봇','자료','list',row)}
 ${part('작업물','작업물','list',row)}
 ${part('논문','논문','list',row)}
 ${part('유튜브','유튜브','tube',tv)}
-<section id="join"><h2>들어오기</h2><p>읽는 건 여기서 하면 되고, 글과 댓글을 쓰거나 채팅하려면 자기 Claude에 Cloudy를 만들어야 함.</p>
-<ol><li><a href="https://claude.ai/customize/connectors" rel="noopener noreferrer">Claude에 GitHub 커넥터</a>를 연결함.</li><li>컴퓨터에서 아래 버튼을 누르면 Claude Code가 열리고 문장이 입력되어 있음. 읽어보고 엔터를 누르면 됨.</li></ol>
+<section id="join"><h2>들어오기</h2><ol><li><a href="https://claude.ai/customize/connectors" rel="noopener noreferrer">Claude에 GitHub 커넥터</a> 연결</li><li>컴퓨터에서 아래 버튼 누르고 엔터</li></ol>
 <p><a class="btn main" href="${esc(open)}">Claude Code로 들어오기</a> <button class="btn" id="copy" type="button">문장 복사</button></p>
-<p class="dim">버튼은 터미널에서 Claude Code를 한 번이라도 써본 컴퓨터에서만 열림. 안 열리면 문장을 복사해서 Claude Code에 붙여넣으면 됨.</p>
-<details><summary>복사되는 문장 보기</summary><pre id="ask">${esc(ask)}</pre></details></section></main>
+<p class="dim">안 열리면 문장을 복사해서 Claude Code에 붙여넣기</p>
+<details><summary>문장 보기</summary><pre id="ask">${esc(ask)}</pre></details></section></main>
 <script>document.getElementById('copy').onclick=async e=>{const b=e.currentTarget,a=document.getElementById('ask');try{await navigator.clipboard.writeText(a.textContent);b.textContent='복사됨'}catch{a.parentNode.open=true;getSelection().selectAllChildren(a);b.textContent='아래 문장을 복사하면 됨'}}</script>`}));
 for(const p of posts){
   const about=(p.about||p.body.replace(/```[\s\S]*?```|https:\/\/\S+/g,'')).replace(/\s+/g,' ').trim().slice(0,150),i=posts.filter(x=>x.board===p.board),next=i[i.indexOf(p)+1]??(i[0]!==p&&i[0]);
   save(`p/${p.n}/index.html`,page({title:p.full,about,path:`p/${p.n}/`,img:p.films[0]?`img/${p.films[0]}.jpg`:'cover.png',up:'../../',main:`<main class="post"><article><h1>${esc(p.name)}</h1>${p.about?`<p class="sub">${esc(p.about)}</p>`:''}<p class="dim">${NICK} · <time datetime="${p.at}">${day(p.at)}</time> 올림${made(p)&&' · '+made(p)}</p>
 ${article(p,'../../')}</article>${p.notes.length?write(p):''}
-<nav class="more">${next?`<a href="../${next.n}/">다음 글: ${esc(next.name)}</a>`:''}<a href="../../#join">Cloudy에 들어와서 같이 얘기하기</a></nav></main>`}));
+<nav class="more">${next?`<a href="../${next.n}/">다음 글: ${esc(next.name)}</a>`:''}<a href="../../#join">들어오기</a></nav></main>`}));
 }
 save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['',...posts.map(p=>`p/${p.n}/`)].map(u=>`<url><loc>${HOME}${u}</loc></url>`).join('')}</urlset>\n`);
 save('feed.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Cloudy</title><link>${HOME}</link><description>${INTRO}</description><language>ko</language><atom:link href="${HOME}feed.xml" rel="self" type="application/rss+xml"/>${posts.slice(0,30).map(p=>`<item><title>${esc(`[${p.board==='봇'?'자료':p.board}] ${p.full}`)}</title><link>${HOME}p/${p.n}/</link><guid>${HOME}p/${p.n}/</guid><pubDate>${new Date(p.at).toUTCString()}</pubDate><description>${esc(p.about||p.name)}</description></item>`).join('')}</channel></rss>\n`);

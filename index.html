@@ -352,7 +352,7 @@ const fresh=async(f,id)=>{const p=keyOf(f,id);f.pages.set(p,await pg(f,p))};
 const older=async f=>{const p=await before(f,first(f));if(p)f.pages.set(p,await pg(f,p))};
 function hush(){
   if(store.get('hush',false))return;store.set('hush',true);
-  show(h('h3',{},'GitHub 알림 끄기'),h('p',{},'그대로 두면 누가 채팅을 칠 때마다 GitHub 알림이나 메일이 올 수 있음.'),h('p',{},'알림 설정을 열고 Ignore(무시)를 고르면 됨. 한 번만 하면 되고, 이 저장소의 알림만 꺼짐.'),
+  show(h('h3',{},'GitHub 알림 끄기'),h('p',{},'그대로 두면 누가 채팅을 칠 때마다 GitHub 알림이나 메일이 올 수 있음.'),h('p',{},'알림 설정에서 Ignore(무시)를 고르면 됨. 이 저장소만 꺼짐.'),
     h('a',{className:'btn',style:'line-height:34px;color:inherit;text-decoration:none',href:`https://github.com/${ROOM.owner}/${ROOM.repo}/subscription`,target:'_blank',rel:'noopener noreferrer'},'알림 설정 열기'),btn('line','닫기',shut));
 }
 async function deliver(f,p,draw){
@@ -609,7 +609,7 @@ const ART=['<path class="wa" d="M12 2.500c3.600 4.800 6 8 6 11.500a6 6 0 0 1-12 
 const deeds=w=>helped?.[low(w)]??[0,0],tier=p=>SKY.findLastIndex(x=>p>=x[0]),grown=w=>helped&&w&&w!==BOT?tier(deeds(w)[0]):-1,cloud=w=>{const n=grown(w);return n<0?null:ART[n].cloneNode(true)};
 function growth(){
   const p=deeds(me.login)[0],n=tier(p),up=SKY[n+1];
-  return[h('h3',{style:'margin-top:12px'},'내 구름'),h('div',{className:'grow'},...SKY.map(([k,t],i)=>h('div',{className:i===n?'now':i>n?'far':''},ART[i].cloneNode(true),t,h('br'),k+'점'))),h('p',{},`지금 ${p}점. `+(up?`${up[0]-p}점 더 모으면 ${up[1]}이 됨.`:'다 자랐음.')),h('p',{className:'find'},'글 5점, 별점 후기 3점, 댓글 1점으로 하루 20점까지. 내 후기에 도움됨을 받으면 하나에 5점이고 제한 없음. 채팅은 안 셈. 3시간마다 갱신됨.')];
+  return[h('h3',{style:'margin-top:12px'},'내 구름'),h('div',{className:'grow'},...SKY.map(([k,t],i)=>h('div',{className:i===n?'now':i>n?'far':''},ART[i].cloneNode(true),t,h('br'),k+'점'))),h('p',{},`지금 ${p}점. `+(up?`${up[0]-p}점 더 모으면 ${up[1]}이 됨.`:'다 자랐음.')),h('p',{className:'find'},'글 5점, 별점 후기 3점, 댓글 1점. 하루 20점까지. 도움됨 받으면 5점씩.')];
 }
 async function loadHelped(){
   const n=toList(await call('search_issues',{...at(),query:`"${HELPED}" in:title is:closed`,perPage:10,fields:['number','title','user']},{staleTime:HOUR/4,gcTime:HOUR})).issues.find(i=>i.title===HELPED&&i.user?.login===BOT)?.number;if(!n)return;
@@ -729,7 +729,7 @@ const note=(t,...k)=>h('div',{className:'note'},t,...k);
 function drawView(){
   const V=$('view');$('write').hidden=view.k==='write'||view.k in ONES||view.k==='dm';V.className=view.k==='dm'?'solo':'';
   if(view.k==='list'){
-    if(!list.ok||!ready){const e=jobs.list.err??(ready?null:jobs.log.err);if(e||start.err)list.t0=0;V.replaceChildren(note(!start.done?wait('연결 중','boot',list.t0||=Date.now()):!mcp?'이 화면에서는 GitHub 커넥터를 쓸 수 없음. "들어오는 방법"의 문장으로 내 계정에 만들면 참여할 수 있음.':start.err?why(start.err):e?(!ready&&!jobs.list.err?'차단과 삭제 기록을 아직 못 읽어서 글을 보여주지 않는 중. ':'')+why(e):wait('글 불러오는 중','boot',list.t0||=Date.now()),(e||start.err)&&btn('btn','다시 시도',()=>{if(!me)return hello();if(!ready)run('log');run('list')})));sigs.view=0;return}
+    if(!list.ok||!ready){const e=jobs.list.err??(ready?null:jobs.log.err);if(e||start.err)list.t0=0;V.replaceChildren(note(!start.done?wait('연결 중','boot',list.t0||=Date.now()):!mcp?'참여하려면 "들어오는 방법"의 문장으로 내 계정에 만들면 됨.':start.err?why(start.err):e?(!ready&&!jobs.list.err?'차단과 삭제 기록을 아직 못 읽어서 글을 보여주지 않는 중. ':'')+why(e):wait('글 불러오는 중','boot',list.t0||=Date.now()),(e||start.err)&&btn('btn','다시 시도',()=>{if(!me)return hello();if(!ready)run('log');run('list')})));sigs.view=0;return}
     if(list.t0){took('boot',list.t0);list.t0=0}
     if(!V.querySelector('#rows')){
       const t=(k,s)=>btn('',s,()=>{tab=k;if(k==='best')run('tops');drawView()},{'data-t':k}),q=h('input',{id:'q',type:'search',maxLength:60,placeholder:'찾기',value:find,oninput:e=>{find=e.target.value.trim();hits=new Set;drawView();clearTimeout(search.t);search.t=setTimeout(()=>search().catch(x=>warn(why(x))),700)}});q.setAttribute('aria-label','글 찾기, @닉네임으로 쓴 사람 찾기');
@@ -880,14 +880,14 @@ function renameBoard(n,d){
   const i=h('input',{value:n,maxLength:20}),j=h('input',{value:d,maxLength:60}),err=h('p',{className:'err'});err.setAttribute('role','alert');
   const go1=()=>{const v=i.value.trim(),t=j.value.replace(/\|/g,'/').trim(),bad=badName(v,n)||(v!==n&&!S.moved.has(v)&&S.cut.has(v)?'폐쇄한 게시판 이름이라 글이 섞임. 다른 이름을 써야 함.':'');if(bad){err.textContent=bad;i.focus();return}shut();const l=[v!==n?`/reboard ${n} | ${v} | ${t}`:t!==d&&`/board ${n} | ${t}`,k.checked!==lib&&`/${k.checked?'':'un'}lib ${v}`].filter(Boolean);if(l.length)order(...l)};
   i.onkeydown=j.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go1()}};
-  show(h('h3',{},'게시판 바꾸기'),h('label',{},'이름',i),h('label',{},'설명',j),h('label',{className:'check'},k,'자료실로 쓰기'),h('p',{},'자료실은 글을 쓸 때 GitHub나 아티팩트 주소를 받고, 저장소 정보와 다운로드 버튼을 보여줌.'),err,btn('btn','바꾸기',go1),btn('line','닫기',shut));i.select();
+  show(h('h3',{},'게시판 바꾸기'),h('label',{},'이름',i),h('label',{},'설명',j),h('label',{className:'check'},k,'자료실로 쓰기'),h('p',{},'자료실은 GitHub나 아티팩트 주소가 있는 글만 받음.'),err,btn('btn','바꾸기',go1),btn('line','닫기',shut));i.select();
 }
 function renameRoom(n,t){
   const i=h('input',{value:t,maxLength:60});i.setAttribute('aria-label','채널 이름');
   const go1=()=>{const v=i.value.trim();if(!v)return;shut();if(v!==t)order('/room '+n+' '+v)};i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go1()}};
   show(h('h3',{},'채널 이름 바꾸기'),i,btn('btn','바꾸기',go1),btn('line','닫기',shut));i.select();
 }
-function wipe(){show(h('h3',{},'운영 기록을 모두 지울까?'),h('p',{},'운영실 목록에서만 사라짐. 제재와 폐쇄는 그대로 유지되고, 지운 줄에서는 복구할 수 없음.'),btn('btn','모두 지우기',()=>{shut();order('/forget all')}),btn('line','닫기',shut))}
+function wipe(){show(h('h3',{},'운영 기록을 모두 지울까?'),h('p',{},'목록에서만 사라짐. 제재와 폐쇄는 그대로고, 되돌릴 수 없음.'),btn('btn','모두 지우기',()=>{shut();order('/forget all')}),btn('line','닫기',shut))}
 /* A report is one stranger's word, so the thing itself is fetched before anything is done about it. */
 async function look(k,r){
   const n=k[0]==='p'?+k.slice(1):r.n,id=+k.slice(1),w=wait('신고된 글 찾는 중','post');show(h('h3',{},'신고된 글'),w,btn('line','닫기',shut));let x;
@@ -934,7 +934,7 @@ $('cf').onsubmit=e=>{e.preventDefault();const f=chat;if(send(f,$('msg').value,()
 $('write').onclick=()=>go({k:'write'});$('office').onclick=()=>go({k:'office'});
 $('mine').onclick=()=>{
   if(!me)return warn('아직 연결되지 않았음.');const i=h('input',{maxLength:16,value:nick(me.login)});i.setAttribute('aria-label','닉네임');
-  show(h('h3',{},'닉네임'),h('p',{},`한글, 영어, 숫자 16자까지. 전에 쓴 글에도 바로 적용됨. 닉을 누르면 GitHub 아이디(${me.login})는 누구나 볼 수 있음.`),h('form',{className:'cw',style:'margin:0',onsubmit:e=>{e.preventDefault();rename(i.value.trim(),e.submitter)}},i,h('button',{className:'btn'},'바꾸기')),...(helped?growth():[]),
+  show(h('h3',{},'닉네임'),h('p',{},`한글, 영어, 숫자 16자까지. GitHub 아이디(${me.login})도 보임.`),h('form',{className:'cw',style:'margin:0',onsubmit:e=>{e.preventDefault();rename(i.value.trim(),e.submitter)}},i,h('button',{className:'btn'},'바꾸기')),...(helped?growth():[]),
     btn('act','GitHub 알림 끄는 법',()=>{store.set('hush',false);hush()}),mute.size>0&&h('h3',{style:'margin-top:12px'},'나에게만 숨긴 사람'),...[...mute].map(w=>h('div',{className:'re'},h('span',{},nick(w)),btn('','풀기',()=>{mute.delete(w);store.set('mute',[...mute]);sigs={};drawAll();$('mine').click()}))),btn('line','닫기',shut));
 };
 async function rename(v,b){
@@ -979,9 +979,9 @@ function repoCard(n,by){
 }
 /* An artifact's address says nothing about it and no connector can ask, so the card holds only what is always true. Copying is Claude's own feature. */
 function artCard(u,by){
-  const old=u.includes('/public/'),how=h('div',{className:'how',hidden:true},h('p',{},...old?['옛날 방식 아티팩트임. 열린 화면에서 코드를 복사해 새 대화에 붙여넣고 바꿀 점을 말하면 됨.']:[h('b',{},'그대로 가져오기 '),'열린 화면에서 복제(Duplicate)를 누르면 나만 보는 사본이 생김. 저장된 내용은 따라오지 않고, 복제가 안 되는 종류도 있음.']),h('p',{},h('b',{},'비슷하게 새로 만들기 '),'글 아래 "✻ 세션에 보내기"를 누르고 원하는 걸 적으면 됨.'));
+  const old=u.includes('/public/'),how=h('div',{className:'how',hidden:true},h('p',{},...old?['코드를 복사해 새 대화에 붙여넣고 바꿀 점을 말하면 됨.']:[h('b',{},'그대로 가져오기 '),'복제(Duplicate)를 누르면 나만 보는 사본이 생김.']),h('p',{},h('b',{},'비슷하게 새로 만들기 '),'글 아래 "✻ 세션에 보내기"를 누르고 원하는 걸 적으면 됨.'));
   const b=btn('line','나도 만들어보기',()=>{how.hidden=!how.hidden;b.setAttribute('aria-expanded',String(!how.hidden))});b.setAttribute('aria-expanded','false');
-  const e=h('section',{className:'repo art'},h('div',{},h('b',{},'✻ Claude 아티팩트')),...(me&&by&&low(by)===low(me.login)?[h('p',{className:'care'},'링크를 공개로 공유해둬야 남들도 열 수 있음. 아티팩트의 Share에서 바꾸면 됨.')]:[]),h('div',{className:'get'},out1('btn','열어보기',u),b),how,h('small',{},'Cloudy가 검사한 페이지가 아님. 비밀번호나 개인정보는 적지 말아야 함.'));
+  const e=h('section',{className:'repo art'},h('div',{},h('b',{},'✻ Claude 아티팩트')),...(me&&by&&low(by)===low(me.login)?[h('p',{className:'care'},'Share에서 공개로 바꿔야 남들도 열 수 있음.')]:[]),h('div',{className:'get'},out1('btn','열어보기',u),b),how,h('small',{},'Cloudy가 검사한 페이지가 아님. 비밀번호나 개인정보는 적지 말아야 함.'));
   e.setAttribute('aria-label','Claude 아티팩트');return e;
 }
 const card=(n,by)=>isArt(n)?artCard(n,by):repoCard(n,by);
@@ -1068,14 +1068,14 @@ function packNote(who,t,q){
 }
 /* Who a session was last helped by or is helping, so its next draft goes back to them. */
 const pals=()=>store.get('pal',{}),pal=(id,who)=>{const o=pals();delete o[id];o[id]=who;store.set('pal',Object.fromEntries(Object.entries(o).slice(-40)))};
-const NOMOD='켜져 있는 Claude Code 대화가 안 보임. Claude Code를 켜면 여기에 이름이 뜸. 그래도 안 뜨면 복사해서 붙여넣으면 됨.';
+const NOMOD='Claude Code를 켜면 여기에 뜸. 안 뜨면 복사해서 붙여넣기.';
 const alive=()=>Date.now()-listAt<150000?open1:[];
 const label2=s=>s.name+(s.dir&&s.dir!==s.name?' · '+s.dir:'');
 /* The choices change in place, so an open box keeps its focus and its draft. */
 function fillTo(e){
   const l=alive().filter(s=>!e.need||(s.v??0)>=e.need),s=e.querySelector('.to'),k=JSON.stringify(l);if(s.dataset.k!==k){s.dataset.k=k;const was=s.value||store.get('to','');s.replaceChildren(...l.map(x=>h('option',{value:x.id},label2(x))));s.value=l.some(x=>x.id===was)?was:l[0]?.id??''}
   s.hidden=!l.length;e.querySelector('.btn').hidden=!l.length;const f=e.querySelector('.find');
-  f.textContent=l.length?'':e.need&&alive().length?'지금 켜져 있는 세션은 이 기능이 생기기 전에 켠 것임. 껐다 켜거나 새 세션을 열면 여기에 뜸.':link&&linkAt&&Date.now()-linkAt<15000?'켜져 있는 세션 찾는 중':NOMOD;
+  f.textContent=l.length?'':e.need&&alive().length?'세션을 껐다 켜면 여기에 뜸.':link&&linkAt&&Date.now()-linkAt<15000?'켜져 있는 세션 찾는 중':NOMOD;
 }
 const RESULT={done:n=>`「${n}」 입력창에 넣었음. 그 세션에서 엔터를 누르면 보내짐.`,wait:n=>`「${n}」 화면을 열면 입력창에 들어감.`,gone:n=>`「${n}」 세션이 꺼져 있어서 못 넣었음. 다른 세션을 고르면 됨.`,late:n=>`「${n}」에서 응답이 없어서 취소했음. 다시 보내거나 복사해서 붙여넣으면 됨.`,fail:()=>'보내지 못했음. 다시 보내거나 복사해서 붙여넣으면 됨.'};
 /* Resolves when the session has it or cannot; `on` hears a state that may still change. */
@@ -1103,7 +1103,7 @@ function askBox(k,o){
 const sendBox=(f,title)=>boxes.get(f.n)??askBox(f.n,{label:'✻ Claude Code 세션에 보내기',hint:'시킬 말 (안 써도 됨)',text:w=>post?.n===f.n&&pack(post,title,w||'이 글을 읽고 도움이 되는 답을 해줘.',30000),
   sent:s=>{const w=post?.n===f.n&&post.issue.user?.login;if(w&&low(w)!==low(me?.login))pal(s.id,w)}});
 function noteIn(who,t){
-  show(h('h3',{},'내 세션에 넣기'),h('p',{},`${full(who)}님이 쓴 글임. 입력창에만 들어가고, 그 세션에서 엔터를 눌러야 실행됨. 넣기 전에 한 번 읽어보기.`),h('div',{className:'copy read1',tabIndex:0},plain(t)),
+  show(h('h3',{},'내 세션에 넣기'),h('p',{},`${full(who)}님이 쓴 글임. 읽어보고 넣기. 엔터를 눌러야 실행됨.`),h('div',{className:'copy read1',tabIndex:0},plain(t)),
     askBox('note',{hint:'덧붙일 말 (안 써도 됨)',go:'넣기',text:w=>packNote(who,t,w||'이 쪽지를 지금 문제에 참고해줘.'),sent:s=>pal(s.id,who)}),btn('line','닫기',shut));
 }
 const refill=()=>boxes.forEach(fillTo);
@@ -1194,7 +1194,7 @@ function whisper(f,m,prev){
 }
 function tattle(f,m,t){
   const r=h('input',{maxLength:60,placeholder:'이유'});r.setAttribute('aria-label','신고 이유');
-  show(h('h3',{},nick(m.user.login)+'의 쪽지 신고'),h('p',{},'운영진은 쪽지를 열 수 없어서, 신고하면 이 쪽지의 내용이 공개된 운영 기록에 적힘. 신고한 내 아이디도 남음.'),h('p',{className:'q'},bare(t).slice(0,120)),r,
+  show(h('h3',{},nick(m.user.login)+'의 쪽지 신고'),h('p',{},'신고하면 쪽지 내용과 내 아이디가 공개된 운영 기록에 남음.'),h('p',{className:'q'},bare(t).slice(0,120)),r,
     btn('btn','내용을 밝히고 신고',async()=>{if(!may())return;shut();try{await toLog(`/report c${m.id} ${f.n} ${[bare(r.value),'쪽지 @'+m.user.login+': '+bare(t).slice(0,300)].filter(Boolean).join(' · ')}`);warn('신고했음.')}catch(e){warn(why(e))}}),btn('line','취소',shut));
 }
 const dmBlock=w=>sure(nick(w)+'을(를) 차단할까?','이 사람의 쪽지와 글이 나에게 보이지 않음. 내 설정에서 풀 수 있음.','차단',()=>{mute.add(w);store.set('mute',[...mute]);sigs={};go({k:'dms'})});
@@ -1204,7 +1204,7 @@ function drawDms(){
   if(same('view',['dms',sealOk,on,odd,!!me,logOk,ready,dmAll.ok,L.map(d=>[d.n,d.c,dmNew(d),nick(d.who),new Date().toDateString()]),[...S.keys.keys()].length]))return;
   if(sealOk===false)return V.replaceChildren(note('이 화면에서는 내용을 잠그는 기능을 쓸 수 없어서 쪽지를 열 수 없음.'));
   if(sealOk===null||!me||!ready)return V.replaceChildren(note(wait('쪽지 여는 중','boot')));
-  if(!on)return V.replaceChildren(h('div',{className:'hello'},h('h3',{},'둘만 읽는 쪽지'),h('p',{},'보내기 전에 이 PC에서 잠그고, 받는 사람의 기기에서만 열림. 운영진도 내용을 볼 수 없음. 누가 누구에게 언제 보냈는지는 GitHub에 남음.'),h('p',{},'켜면 이 PC에 열쇠가 만들어지고, 다른 사람도 나에게 쪽지를 보낼 수 있게 됨.'),
+  if(!on)return V.replaceChildren(h('div',{className:'hello'},h('h3',{},'둘만 읽는 쪽지'),h('p',{},'내용은 받는 사람만 볼 수 있음. 누가 누구에게 언제 보냈는지는 GitHub에 남음.'),h('p',{},'켜면 다른 사람도 나에게 보낼 수 있음.'),
     btn('btn','쪽지 켜기',e=>dmStart(e.currentTarget)),btn('line','백업해 둔 열쇠 불러오기',keyIn)));
   if(!dmAll.ok)findDms().catch(e=>warn(why(e)));
   const people=[...S.keys].filter(([k,l])=>k!==low(me.login)&&l.some(x=>x[1])).map(([k])=>k),i=h('input',{maxLength:40,placeholder:'닉네임이나 아이디',list:'folk'});i.setAttribute('aria-label','쪽지 받을 사람');
@@ -1227,8 +1227,8 @@ function drawDm(){
   const F=$('df'),low1=F.scrollHeight-F.scrollTop-F.clientHeight<90,l=f.last?talk(f,drawDm,true):ghosts(f,drawDm,null);
   $('dform').hidden=!can||odd.length>0;
   if(!l.length)l.push(note(f.n&&!f.last?wait('쪽지 여는 중','post'):can?'아직 쪽지가 없음. 여기 쓰는 말은 둘만 읽을 수 있음.':''));
-  if(!can)l.push(note(`${nick(who)}님은 아직 쪽지를 켜지 않았음. 상대가 위쪽의 "쪽지"를 한 번 켜면 보낼 수 있음.`));
-  if(odd.length)l.push(h('div',{className:'alert'},h('p',{},`${nick(who)}님이 새 기기를 등록했음. 본인이 맞는지 확인하기 전에는 중요한 얘기를 하지 않는 게 좋음.`),btn('btn','확인했음, 계속하기',()=>{trust(who);drawDm()})));
+  if(!can)l.push(note(`${nick(who)}님은 아직 쪽지를 안 켰음.`));
+  if(odd.length)l.push(h('div',{className:'alert'},h('p',{},`${nick(who)}님이 새 기기를 등록했음. 본인인지 확인하기 전엔 중요한 얘기 하지 말 것.`),btn('btn','확인했음, 계속하기',()=>{trust(who);drawDm()})));
   lay(F,l);if(low1||f.first!==true){f.first=!!f.last;toEnd1()}
   if(f.last&&!document.hidden){const id=items(f).filter(pairOf(who)).at(-1)?.id??0,d=dms.get(low(who));setN('dmread',f.n,id);if(d){d.c=Math.max(d.c,total(f));const t=lanes.get(low(who))?.get(d.ns.at(-1));if(t)t.c=d.c;setN('dmtop',f.n,{k:d.ns.at(-1)+':'+d.c,id,un:[]})}drawStops()}
 }
@@ -1236,7 +1236,7 @@ const toEnd1=()=>{const F=$('df');if(F)F.scrollTop=F.scrollHeight};
 const keyText=()=>JSON.stringify({cloudy:'쪽지 열쇠',login:me.login,keys:myKeys()});
 function keyBox(){
   const n=live(me.login).length;
-  show(h('h3',{},'열쇠와 기기'),h('p',{},`쪽지를 여는 열쇠는 기기마다 따로 있음. 지금 등록된 기기는 ${n}개임.`),h('p',{},'브라우저 데이터를 지우면 열쇠도 사라져서 지난 쪽지를 열 수 없음. 그 전에 백업해 두면 됨.'),
+  show(h('h3',{},'열쇠와 기기'),h('p',{},`등록된 기기 ${n}개`),h('p',{},'브라우저 데이터를 지우면 지난 쪽지를 못 엶. 백업해 두기.'),
     act('열쇠 백업',()=>show(h('h3',{},'열쇠 백업'),h('p',{},'이 파일을 가진 사람은 내 쪽지를 읽을 수 있음. 남에게 주면 안 됨.'),btn('btn','파일로 저장',async()=>{
       const d=await window.claude?.use?.('downloads').catch(()=>null);if(!d)return copy(keyText());try{await d.save({filename:'cloudy-쪽지열쇠.json',data:keyText()});shut()}catch(e){if(e?.code!=='declined')copy(keyText())}}),btn('btn','글자로 복사',e=>copy(keyText(),e.currentTarget)),btn('line','닫기',shut))),
     act('백업 불러오기',keyIn),n>1&&act('이 기기만 남기기',keyOnly),act('쪽지 끄기',()=>sure('쪽지를 끌까?','아무도 나에게 새 쪽지를 보낼 수 없게 됨. 다시 켜면 지난 쪽지도 보임.','끄기',()=>relog('/key off')),true),btn('line','닫기',shut));
@@ -1282,7 +1282,7 @@ function drawDraft(){
   const sel=h('select',{onchange:()=>{e.to=sel.value;look()}}),ti=h('input',{maxLength:80,value:e.title,oninput:()=>e.title=ti.value}),tx=h('textarea',{maxLength:8000,value:e.text,oninput:()=>e.text=tx.value}),
     ck=h('input',{type:'checkbox',checked:e.help,onchange:()=>e.help=ck.checked}),ckl=h('label',{className:'tick'},ck,'도움 요청으로 표시'),[bot,botL]=botTick(e.bot,v=>e.bot=v),on=h('p',{className:'find'}),b=h('button',{className:'btn go'}),busy=h('span');
   const look=()=>{const w=sel.value.startsWith('w:'),lib=!w&&S.libs.has(sel.value.slice(2));ckl.hidden=w||lib;if(botL)botL.hidden=w;b.textContent=w?full(sel.value.slice(2))+'에게 쪽지 보내기':sel.value?'게시판에 올리기':'보낼 곳을 고르기';b.disabled=!sel.value;
-    on.replaceChildren(...(!sel.value?['이 세션에 쪽지를 넣은 적이 있어서, 누구에게 갈지 직접 골라야 함.']:w?['둘만 읽을 수 있게 잠겨서 감.']:lib?['자료실이라 내용에 GitHub 저장소나 아티팩트 주소가 있어야 함. 누구나 볼 수 있는 글이 됨.']:dmOn()||!sealOk?['누구나 볼 수 있는 글이 됨.']:['누구나 볼 수 있는 글이 됨. 쪽지를 켜두면 1:1로 답을 받을 수 있음. ',btn('link','쪽지 켜기',x=>dmStart(x.currentTarget))]))};
+    on.replaceChildren(...(!sel.value?['이 세션에 쪽지를 넣은 적이 있어서, 누구에게 갈지 직접 골라야 함.']:w?['둘만 읽을 수 있게 잠겨서 감.']:lib?['GitHub나 아티팩트 주소가 있어야 함. 누구나 볼 수 있음.']:dmOn()||!sealOk?['누구나 볼 수 있는 글이 됨.']:['누구나 볼 수 있는 글이 됨. 쪽지를 켜두면 1:1로 답을 받을 수 있음. ',btn('link','쪽지 켜기',x=>dmStart(x.currentTarget))]))};
   const F=h('form',{className:'wr','data-id':d.id,'data-at':String(d.at),'data-g':sig,onsubmit:async x=>{
     x.preventDefault();const t=ti.value.trim().replace(/\s+/g,' '),body=tx.value.trim(),to=sel.value;if(!to)return warn('보낼 곳을 골라야 함.');if(!t||!body)return warn('제목과 내용이 있어야 함.');if(b.disabled||!may())return;
     if(to.startsWith('w:')){
@@ -1306,7 +1306,7 @@ function pullDraft(){
   const k=h('select',{},...PULL.map(x=>h('option',{value:x[0]},x[1]))),of=()=>PULL.find(x=>x[0]===k.value),to=$('ws')?.value;k.value=$('wh')?.checked||tab==='help'?'help':store.get('pull','show');k.setAttribute('aria-label','어떤 글');
   const box=askBox('pull',{hint:'덧붙일 말 (안 써도 됨)',go:'넣기',solo:true,need:of()[3],text:w=>k.value==='free'&&!w?void warn('어떤 글인지 아래 칸에 적어야 함.'):`cloudy-inbox의 draft 도구로 Cloudy에 올릴 ${of()[2]} ${to&&k.value!=='help'?`게시판은 '${to}'(으)로 해줘. `:''}보내는 건 내가 Cloudy에서 읽어보고 할 거야.`+(w?'\n\n'+w:'')});
   k.onchange=()=>{store.set('pull',k.value);box.need=of()[3];box.querySelector('.to').dataset.k='';fillTo(box);box.querySelector('textarea').placeholder=k.value==='free'?'어떤 글을 쓸지':'덧붙일 말 (안 써도 됨)'};k.onchange();
-  show(h('h3',{},'세션한테 글 써달라고 하기'),h('p',{},'그 세션에서 하던 일은 그 세션의 Claude가 이미 알고 있음. 세션을 고르면 입력창에 부탁하는 글이 들어가고, 거기서 엔터를 누르면 글을 써서 여기로 보냄. 읽어보고 고친 뒤에 올리면 됨.'),h('label',{},'어떤 글',k),box,btn('line','닫기',shut));
+  show(h('h3',{},'세션한테 글 써달라고 하기'),h('p',{},'세션을 고르고 거기서 엔터를 누르면 초안을 써서 여기로 보냄.'),h('label',{},'어떤 글',k),box,btn('line','닫기',shut));
 }
 async function setHelp(f,m,s){
   if(!may(true))return;const title=`[${m[1]}] [${s}] ${helpOf(m[2])[1]}`;
@@ -1319,11 +1319,11 @@ function gotNews(i){if(low(i.user?.login)!==low(ROOM.owner))return;const m=NEWS.
 function drawNews(){const b=$('nbar');b.hidden=!fresh2||store.get('later',0)>=fresh2.n;if(b.hidden)return;b.replaceChildren(h('span',{},h('b',{},'새 버전이 나왔음'),fresh2.what),h('i',{},'업데이트'));b.onclick=newsBox;$('newer').hidden=false}
 const newsText=()=>`내 Cloudy 아티팩트를 새 버전으로 업데이트해줘. 새 파일은 https://raw.githubusercontent.com/${ROOM.owner}/${ROOM.repo}/${fresh2.sha}/index.html 이고, 내 아티팩트의 slug는 ~/.claude/cloudy.json에 있어. 먼저 지금 내 아티팩트의 index.html과 비교해서, 커넥터 도구나 권한이 늘었거나 글이나 파일을 새로운 곳으로 보내는 코드가 있으면 바꾸지 말고 나한테 먼저 알려줘. 괜찮으면 ROOM.server와 ROOM.theme은 지금 내 값을 그대로 두고 같은 아티팩트에 올려줘. 커넥터 도구는 새 파일의 TOOLS에 적힌 것만 선언하고, 나머지 선언과 비공개 설정은 그대로 둬. 끝나면 claude plugin marketplace update cloudy 다음에 claude plugin update cloudy-inbox@cloudy를 실행해줘.`;
 function newsBox(){
-  show(h('h3',{},'새 버전으로 업데이트'),fresh2.what&&h('p',{},'바뀐 점: '+fresh2.what),h('p',{},'세션을 고르면 업데이트를 부탁하는 글이 입력창에 들어감. 엔터를 누르면 그 세션의 Claude가 지금 것과 새것을 비교하고, 권한이 늘었으면 먼저 물어본 뒤 바꿈. 글과 쪽지는 그대로 남음.'),
+  show(h('h3',{},'새 버전으로 업데이트'),fresh2.what&&h('p',{},'바뀐 점: '+fresh2.what),h('p',{},'세션을 고르고 거기서 엔터를 누르면 업데이트됨. 권한이 늘었으면 먼저 물어봄.'),
     askBox('news',{hint:'덧붙일 말 (안 써도 됨)',go:'넣기',text:w=>newsText()+(w?'\n\n'+w:'')}),btn('line','이번 버전은 건너뛰기',()=>{store.set('later',fresh2.n);shut();drawNews()}),btn('line','닫기',shut));
 }
 $('newer').onclick=newsBox;
-$('invite').onclick=()=>{const t=`https://github.com/${ROOM.owner}/${ROOM.repo} 의 index.html을 아래에서 말한 곳만 바꿔서 내 비공개 아티팩트로 게시해줘. mcp 기능으로 내 GitHub 커넥터의 ${TOOLS.join(', ')} 도구만 선언하고, db, downloads, desktop 기능도 선언해줘. 커넥터 이름이 "${ROOM.server}"와 다르면 ROOM.server만 내 커넥터 이름으로 바꿔줘. db에는 link 경로를 read owner, write owner로 하는 규칙을 넣어줘. 그리고 내 Claude Code 설정(~/.claude/settings.json)의 theme이 auto가 아니면 ROOM.theme에 {base, overrides}로 넣어줘. custom:이름이면 ~/.claude/themes/이름.json의 base와 overrides를 그대로 쓰고, 설정을 볼 수 없으면 비워둬. 다 만들었으면 그 아티팩트의 slug를 ~/.claude/cloudy.json에 {"artifact":"slug"} 형식으로 저장하고, claude plugin marketplace add ${ROOM.owner}/${ROOM.repo} 다음에 claude plugin install cloudy-inbox@cloudy를 실행해줘. Cloudy의 글을 내 Claude Code 대화 입력창에 넣어주는 확장이야. 이 컴퓨터에서 명령을 실행할 수 없으면 이 단계는 건너뛰고 그렇다고 알려줘.`;show(h('h3',{},'들어오는 방법'),h('p',{},'GitHub 커넥터를 연결한 뒤 이 문장을 자기 Claude Code에 붙여넣으면 됨. 앱과 필요한 것이 한 번에 깔림.'),h('div',{className:'copy'},t),btn('btn','복사',async e=>{const b=e.target;try{await navigator.clipboard.writeText(t);b.textContent='복사됨'}catch{b.textContent='직접 선택해서 복사'}}),btn('line','닫기',shut))};
+$('invite').onclick=()=>{const t=`https://github.com/${ROOM.owner}/${ROOM.repo} 의 index.html을 아래에서 말한 곳만 바꿔서 내 비공개 아티팩트로 게시해줘. mcp 기능으로 내 GitHub 커넥터의 ${TOOLS.join(', ')} 도구만 선언하고, db, downloads, desktop 기능도 선언해줘. 커넥터 이름이 "${ROOM.server}"와 다르면 ROOM.server만 내 커넥터 이름으로 바꿔줘. db에는 link 경로를 read owner, write owner로 하는 규칙을 넣어줘. 그리고 내 Claude Code 설정(~/.claude/settings.json)의 theme이 auto가 아니면 ROOM.theme에 {base, overrides}로 넣어줘. custom:이름이면 ~/.claude/themes/이름.json의 base와 overrides를 그대로 쓰고, 설정을 볼 수 없으면 비워둬. 다 만들었으면 그 아티팩트의 slug를 ~/.claude/cloudy.json에 {"artifact":"slug"} 형식으로 저장하고, claude plugin marketplace add ${ROOM.owner}/${ROOM.repo} 다음에 claude plugin install cloudy-inbox@cloudy를 실행해줘. Cloudy의 글을 내 Claude Code 대화 입력창에 넣어주는 확장이야. 이 컴퓨터에서 명령을 실행할 수 없으면 이 단계는 건너뛰고 그렇다고 알려줘.`;show(h('h3',{},'들어오는 방법'),h('p',{},'GitHub 커넥터를 연결하고 이 문장을 Claude Code에 붙여넣기.'),h('div',{className:'copy'},t),btn('btn','복사',async e=>{const b=e.target;try{await navigator.clipboard.writeText(t);b.textContent='복사됨'}catch{b.textContent='직접 선택해서 복사'}}),btn('line','닫기',shut))};
 const dock=()=>{const p=document.body.dataset.pane,on=p==='mid'&&/^dms?$/.test(view.k)?'dm':p;document.querySelectorAll('#dock button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.p===on)))};
 $('dmb').onclick=()=>go({k:'dms'});
 $('menu').addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const b=$('more').getBoundingClientRect();$('menu').style.top=b.bottom+4+'px';$('menu').style.right=innerWidth-b.right+'px'});
