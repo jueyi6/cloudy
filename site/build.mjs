@@ -9,7 +9,9 @@ const cut=(re,what)=>{const m=re.exec(app);if(!m)throw Error('index.html에서 '
 const {fold,barred,outside,starsOf,score,tally}=new Function(cut(/^const low=.*$/m,'low')+'\n'+cut(/\/\* RULES[\s\S]*?\/\* END RULES \*\//,'규칙').replace(/^const low=.*$/m,'')+'\n'+cut(/\/\* REVIEWS[\s\S]*?\/\* END REVIEWS \*\//,'후기 규칙')+'\nreturn{fold,barred,outside,starsOf,score,tally}')();
 const COLORS=cut(/:root\{color-scheme:light dark;[\s\S]*?\}\n/,'색'),FILM=new RegExp(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/);
 
-const api=p=>JSON.parse(execFileSync('gh',['api',`repos/${REPO}/${p}`],{encoding:'utf8',maxBuffer:1<<28}));
+/* GitHub이 잠깐 막힌 거면(502~504) 조금 기다렸다가 다시 읽음. */
+const api=(p,waits=[5,20,60])=>{try{return JSON.parse(execFileSync('gh',['api',`repos/${REPO}/${p}`],{encoding:'utf8',maxBuffer:1<<28,stdio:['ignore','pipe','pipe']}))}
+  catch(e){if(!waits.length||!/HTTP 50[234]/.test(e.stderr??''))throw e;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,waits[0]*1000);return api(p,waits.slice(1))}};
 const all=p=>{const out=[];for(let n=1;;n++){const l=api(`${p}${p.includes('?')?'&':'?'}per_page=100&page=${n}`);out.push(...l);if(l.length<100)return out}};
 /* Cloudy는 @ < & 를 넓은 글자로 바꿔 저장함. */
 const dec=t=>String(t??'').replace(/\r/g,'').replace(/[＠＜＆]/g,c=>({'＠':'@','＜':'<','＆':'&'})[c]).replace(/\u200b/g,'');
@@ -29,11 +31,13 @@ for(const i of issues.filter(mine)){
 const posts=issues.filter(i=>i.state==='open'&&seen('p'+i.number,i)).map(i=>{
   const m=/^\[([^\]]+)\] ([\s\S]+)$/.exec(dec(i.title));if(!m||!BOARDS.includes(nowOf(m[1])))return;
   const [,name,about]=/^(.+?) - (.+)$/s.exec(m[2])??[,m[2],''],body=dec(i.body).trim(),said=i.comments?all(`issues/${i.number}/comments`).filter(c=>shown('c'+c.id,c)).map(c=>({...c,body:dec(c.body).trim()})):[];
-  return{n:i.number,board:nowOf(m[1]),full:m[2],name,about,body,at:i.created_at,films:[...body.matchAll(/https:\/\/\S+/g)].map(u=>FILM.exec(u[0])?.[1]).filter(v=>films.has(v)),
+  return{n:i.number,board:nowOf(m[1]),full:m[2],name,about,body,at:i.created_at,made:/^https:\/\/arxiv\.org\/abs\/(\d\d)(0[1-9]|1[0-2])\./.exec(body),films:[...body.matchAll(/https:\/\/\S+/g)].map(u=>FILM.exec(u[0])?.[1]).filter(v=>films.has(v)),
     said,stars:score(said),notes:said.filter(mine).map(c=>outside(c.body)).filter(Boolean)};
 }).filter(Boolean).sort((a,b)=>b.n-a.n);
 
 const day=t=>new Date(t).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric'});
+/* 논문은 arXiv 번호 앞 네 자리가 나온 해와 달임. */
+const made=p=>p.made?`20${p.made[1]}년 ${+p.made[2]}월 논문`:'';
 const link=u=>`<a href="${esc(u)}" rel="noopener noreferrer">${esc(u)}</a>`;
 const film=(u,v,up)=>`<a class="film" href="${esc(u)}" rel="noopener noreferrer"><img src="${up}img/${v}.jpg" width="320" height="180" alt="" loading="lazy"><b>${esc(films.get(v).title)}</b><small>${esc(films.get(v).by)} · YouTube</small></a>`;
 const inline=t=>{let o='',i=0;for(const m of t.matchAll(/https:\/\/[^\s<>"']+/g)){o+=esc(t.slice(i,m.index))+link(m[0]);i=m.index+m[0].length}return o+esc(t.slice(i))};
@@ -73,17 +77,18 @@ const page=({title,about,path,img,up,main})=>`<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(about)}"><link rel="canonical" href="${HOME}${path}">
 <meta property="og:site_name" content="Cloudy"><meta property="og:type" content="${path?'article':'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(about)}"><meta property="og:url" content="${HOME}${path}"><meta property="og:image" content="${HOME}${img}"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="Cloudy 새 글" href="${HOME}feed.xml">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#d77757" d="M5 13a4 4 0 0 1-.4-8A4.500 4.500 0 0 1 13 6.300 3.400 3.400 0 0 1 12.500 13z"/></svg>')}"><style>${CSS}</style></head>
 <body><header><a class="logo" href="${up||'./'}">Cloudy</a><nav>${BOARDS.filter(b=>posts.some(p=>p.board===b)).map(b=>`<a href="${up||'./'}#${b}">${b==='봇'?'자료':b}</a>`).join('')}</nav><a class="btn" href="${up||'./'}#join">들어오기</a></header>
 ${main}
-<footer><p>글과 후기는 Cloudy봇이 공개된 글을 찾아 옮기고 줄인 것임. 원문 링크는 글과 후기마다 있음.</p><a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></footer></body></html>
+<footer><p>글과 후기는 Cloudy봇이 공개된 글을 찾아 옮기고 줄인 것임. 원문 링크는 글과 후기마다 있음.</p><p><a href="${HOME}feed.xml">새 글 RSS</a> <a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></p></footer></body></html>
 `;
-const row=p=>`<li><a href="p/${p.n}/"><b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.notes.length?`<small>${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<br>')}</small>`:''}</a></li>`;
+const row=p=>`<li><a href="p/${p.n}/"><b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.notes.length?`<small>${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<br>')}</small>`:made(p)?`<small>${made(p)}</small>`:''}</a></li>`;
 const tv=p=>`<li><a href="p/${p.n}/">${p.films.length?`<span class="strip">${p.films.slice(0,4).map(v=>`<img src="img/${v}.jpg" width="320" height="180" alt="">`).join('')}</span>`:''}<b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.films.length?`<small>영상 ${p.films.length}개</small>`:''}</a></li>`;
 const part=(b,name,cls,li)=>{const l=posts.filter(p=>p.board===b);return l.length?`<section id="${b}"><h2>${name}</h2><ul class="${cls}">${l.map(li).join('')}</ul></section>`:''};
 const INTRO='클로드 코드 도구와 후기, 신기한 작업물, 써먹을 논문을 모아둔 곳';
 save('index.html',page({title:'Cloudy - 클로드 코드 자료와 후기',about:INTRO+'. 후기는 칭찬과 불만을 같이 실음.',path:'',img:'cover.png',up:'',main:`<main>
-<section class="top"><h1>${INTRO}</h1><p>후기는 칭찬만 고르지 않고 불만도 같이 실음. 글과 후기마다 원문 링크가 있음.</p></section>
+<section class="top"><h1>${INTRO}</h1><p>후기는 칭찬만 고르지 않고 불만도 같이 실음. 글과 후기마다 원문 링크가 있음.</p>${posts.length?`<p class="dim">마지막 새 글 <time datetime="${posts[0].at}">${day(posts[0].at)}</time></p>`:''}</section>
 ${part('봇','자료','list',row)}
 ${part('작업물','작업물','list',row)}
 ${part('논문','논문','list',row)}
@@ -96,11 +101,12 @@ ${part('유튜브','유튜브','tube',tv)}
 <script>document.getElementById('copy').onclick=async e=>{const b=e.currentTarget,a=document.getElementById('ask');try{await navigator.clipboard.writeText(a.textContent);b.textContent='복사됨'}catch{a.parentNode.open=true;getSelection().selectAllChildren(a);b.textContent='아래 문장을 복사하면 됨'}}</script>`}));
 for(const p of posts){
   const about=(p.about||p.body.replace(/```[\s\S]*?```|https:\/\/\S+/g,'')).replace(/\s+/g,' ').trim().slice(0,150),i=posts.filter(x=>x.board===p.board),next=i[i.indexOf(p)+1]??(i[0]!==p&&i[0]);
-  save(`p/${p.n}/index.html`,page({title:p.full,about,path:`p/${p.n}/`,img:p.films[0]?`img/${p.films[0]}.jpg`:'cover.png',up:'../../',main:`<main class="post"><article><h1>${esc(p.name)}</h1>${p.about?`<p class="sub">${esc(p.about)}</p>`:''}<p class="dim">${NICK} · <time datetime="${p.at}">${day(p.at)}</time></p>
+  save(`p/${p.n}/index.html`,page({title:p.full,about,path:`p/${p.n}/`,img:p.films[0]?`img/${p.films[0]}.jpg`:'cover.png',up:'../../',main:`<main class="post"><article><h1>${esc(p.name)}</h1>${p.about?`<p class="sub">${esc(p.about)}</p>`:''}<p class="dim">${NICK} · <time datetime="${p.at}">${day(p.at)}</time> 올림${made(p)&&' · '+made(p)}</p>
 ${article(p,'../../')}</article>${p.notes.length?write(p):''}
 <nav class="more">${next?`<a href="../${next.n}/">다음 글: ${esc(next.name)}</a>`:''}<a href="../../#join">Cloudy에 들어와서 같이 얘기하기</a></nav></main>`}));
 }
 save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['',...posts.map(p=>`p/${p.n}/`)].map(u=>`<url><loc>${HOME}${u}</loc></url>`).join('')}</urlset>\n`);
+save('feed.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Cloudy</title><link>${HOME}</link><description>${INTRO}</description><language>ko</language><atom:link href="${HOME}feed.xml" rel="self" type="application/rss+xml"/>${posts.slice(0,30).map(p=>`<item><title>${esc(`[${p.board==='봇'?'자료':p.board}] ${p.full}`)}</title><link>${HOME}p/${p.n}/</link><guid>${HOME}p/${p.n}/</guid><pubDate>${new Date(p.at).toUTCString()}</pubDate><description>${esc(p.about||p.name)}</description></item>`).join('')}</channel></rss>\n`);
 save('404.html',page({title:'없는 글 - Cloudy',about:'지워졌거나 없는 글임.',path:'404.html',img:'cover.png',up:HOME,main:`<main><section class="top"><h1>지워졌거나 없는 글임</h1><p><a href="${HOME}">글 목록 보기</a></p></section></main>`}));
 copyFileSync(here('site/cover.png'),OUT+'/cover.png');
 console.log(`글 ${posts.length}개, 후기 ${posts.reduce((n,p)=>n+p.notes.length,0)}개, 영상 ${films.size}개`);
