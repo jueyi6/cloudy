@@ -1,5 +1,5 @@
 name: 공개 페이지
-# Cloudy봇의 글과 후기를 로그인 없이 읽는 웹페이지로 만들어 GitHub Pages에 올리고, 도움된 후기 합계를 적어둠.
+# Cloudy봇의 글과 후기를 로그인 없이 읽는 웹페이지로 만들어 GitHub Pages에 올리고, 활동 점수를 적어둠.
 on:
   push:
     branches: [main]
