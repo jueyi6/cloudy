@@ -26,13 +26,24 @@ jobs:
     # 여기 둬야 위 조건에 안 걸린 신호(채팅 같은 것)가 기다리던 작업을 밀어내지 않음.
     concurrency: cloudy-site
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.up.outputs.page_url }}' }
+    environment: { name: github-pages, url: '${{ steps.up.outputs.page_url || steps.again.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
       - env:
           GH_TOKEN: ${{ github.token }}
           TALLY: 1
         run: node site/build.mjs _site
+      # 작업을 손으로 다시 돌려도 앞서 올린 파일과 이름이 안 겹치게 함.
       - uses: actions/upload-pages-artifact@v5
+        with: { name: 'github-pages-${{ github.run_attempt }}' }
+      # 방금 올린 파일을 GitHub이 바로 못 찾을 때가 있어서, 실패하면 30초 뒤에 한 번 더 함.
       - id: up
+        continue-on-error: true
         uses: actions/deploy-pages@v5
+        with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }
+      - if: steps.up.outcome == 'failure'
+        run: sleep 30
+      - id: again
+        if: steps.up.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }
