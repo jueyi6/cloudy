@@ -2,10 +2,11 @@
 
 python3 bot/post.py --check bot/posts/*.md 는 올리지 않고 형식만 검사함.
 python3 bot/post.py --videos 는 GitHub이 알려준 새 글이나 댓글에서 유튜브 영상만 찾아 카드 정보를 담아둠.
+python3 bot/post.py --say 는 주인이 Cloudy에서 부탁한 글이나 댓글을 봇 이름으로 올림. --box 는 그 부탁을 받을 이슈를 만듦.
 """
 import base64, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
-NICK, LOG, BOT = 'Cloudy봇', 4, 'github-actions[bot]'
+NICK, LOG, BOT, BOX = 'Cloudy봇', 4, 'github-actions[bot]', '봇 우편함'
 REPO = os.environ.get('GITHUB_REPOSITORY', 'jueyi6/cloudy')
 VIDEO = re.compile(r'https://(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:[^\s#]*&)?v=|shorts/|live/)|youtu\.be/)([\w-]{11})(?![\w-])')
 
@@ -15,7 +16,7 @@ def api(path, method=None, **data):
     out = subprocess.run(cmd, input=json.dumps(data) if data else None, capture_output=True, text=True)
     if out.returncode:
         sys.exit(f'{path}: {out.stderr.strip()}')
-    return json.loads(out.stdout)
+    return json.loads(out.stdout or 'null')
 
 
 def pages(path):
@@ -86,15 +87,43 @@ def post(path):
     print(f'{path} -> #{n}')
 
 
+def box():
+    """주인이 봇 이름으로 올릴 글을 넣는 곳. 닫고 잠가서 게시판에 안 보이고, 저장소 밖 사람은 댓글을 못 닮."""
+    if not any(i['title'] == BOX for i in mine('issues?state=all')):
+        n = api('issues', title=BOX, body='Cloudy에서 "봇 이름으로 올리기"를 누르면 여기로 옴. 봇이 올린 뒤에 지움.')['number']
+        api(f'issues/{n}', 'PATCH', state='closed')
+        api(f'issues/{n}/lock', 'PUT', lock_reason='resolved')
+
+
+def say(c):
+    """첫 줄이 '/bot 글'이면 다음 줄이 제목인 새 글, '/bot 34'면 34번 글의 댓글."""
+    head, _, text = c['body'].replace('\r', '').partition('\n')
+    to = head.removeprefix('/bot ').strip()
+    if to.isdigit():
+        api(f'issues/{to}/comments', body=text)
+    else:
+        title, _, text = text.partition('\n')
+        if to != '글' or not title.startswith('[') or not text.strip():
+            sys.exit('모르는 부탁임')
+        print('#%d' % api('issues', title=title, body=text)['number'])
+    api(f'issues/comments/{c["id"]}', 'DELETE')
+    if VIDEO.search(text):
+        videos(text, mine('issues?state=all'))
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     if args[:1] == ['--check']:
         for p in args[1:]:
             t, b, c = read(p)
             print(f'{p}: {t} (댓글 {len(c)}개)')
-    elif args == ['--videos']:
+    elif args == ['--box']:
+        box()
+    elif args in (['--say'], ['--videos']):
         with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as f:
             e = json.load(f)
+        if args == ['--say']:
+            sys.exit(say(e['comment']))
         text = (e.get('comment') or e['issue'])['body'] or ''
         if VIDEO.search(text):
             videos(text, mine('issues?state=all'))

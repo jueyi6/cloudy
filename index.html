@@ -92,7 +92,7 @@ const ROOM={theme:{},server:'github',owner:'jueyi6',repo:'cloudy',best:10,rooms:
  /* Closed since, kept so the log can name and restore them. */
  was:{rooms:[[2,'클로드'],[3,'자랑']],boards:[['클로드','Claude 쓰는 얘기, 삽질, 요령'],['자랑','만든 것 보여주기'],['질문','모르면 물어보기'],['게임','하는 게임, 할 게임'],['음식','오늘 먹은 것']]}};
 /* Goes up by one with every version the first channel's text announces. */
-const VER=2;
+const VER=3;
 const TOOLS=['get_me','issue_read','list_issues','issue_write','add_issue_comment','update_issue_comment','search_issues','search_repositories','get_latest_release'];
 const ALL='전체',PER=100,GONE='(삭제됨)',HOUR=36e5;
 const $=i=>document.getElementById(i);
@@ -266,6 +266,24 @@ async function create(title,body){
   const i=toList(await call('list_issues',{...at(),orderBy:'CREATED_AT',direction:'DESC',perPage:20,fields:['number','title','user']})).issues.find(i=>i.title===title&&i.user?.login===me.login);
   if(!i)throw shape('새 글',ps);return i.number;
 }
+/* The owner can also write under the bot's name. The words go to a closed issue the bot keeps for this; the bot posts them
+   itself and takes the request away. It listens to nobody but the owner, so the button is only shown to them. */
+const BOX='봇 우편함';
+async function asBot(text,n=0){
+  const id=store.get('box',0)||toList(await call('search_issues',{...at(),query:`"${BOX}" in:title is:closed`,perPage:10,fields:['number','title','user']})).issues.find(i=>i.title===BOX&&i.user?.login===BOT)?.number;
+  if(!id)throw{code:'shape',message:'봇 우편함을 못 찾았음. 잠시 뒤 다시 하면 됨.'};store.set('box',id);
+  const m=+madeId(await call('add_issue_comment',{...at(id),body:`/bot ${n||'글'}\n${text}`}),/issuecomment-(\d+)/);
+  warn('봇한테 넘겼음. 1분 안에 올라옴.');
+  (async()=>{
+    for(let k=0;k<20;k++){
+      await new Promise(r=>setTimeout(r,8000));
+      try{if(toMsgs(await call('issue_read',{method:'get_comments',...at(id),page:1,perPage:100})).some(x=>+x.id===m))continue}catch{continue}
+      if(!n){try{await pullList()}catch{}sigs.view=0;drawView()}else if(view.k==='post'&&view.n===n)run('post');return;
+    }
+    warn('봇이 아직 안 올렸음. GitHub의 Actions에서 멈춘 곳을 볼 수 있음.');
+  })();
+}
+const botTick=(on,f)=>{const i=h('input',{type:'checkbox',checked:!!on&&boss(),onchange:()=>f?.(i.checked)});return[i,boss()?h('label',{className:'tick bot'},i,'Cloudy봇 이름으로 올리기'):'']};
 const at=n=>({owner:ROOM.owner,repo:ROOM.repo,...(n&&{issue_number:n})});
 const WHY={needs_reauth:'GitHub 연결이 만료됐음. claude.ai 설정의 커넥터에서 다시 연결해야 함.',server_not_connected:'GitHub 커넥터가 없음. claude.ai 설정의 커넥터에서 연결하면 됨.',selection_required:'GitHub 커넥터가 여러 개라 하나를 골라야 함.',approval_required:'GitHub 사용을 허용해야 함.',consent_required:'GitHub 사용을 허용해야 함.',not_in_manifest:'이 페이지에서 GitHub 사용이 꺼져 있음.',blocked_by_policy:'이 계정에서는 필요한 GitHub 도구를 쓸 수 없음.',tool_error:'GitHub이 요청을 거절했음.'};
 const why=e=>/2500 comments/.test(e?.message)?'댓글이 꽉 찼음 (2,500개).':/rate limit/i.test(e?.message)?'GitHub 사용 한도에 걸렸음. 잠시 뒤 저절로 이어짐.':WHY[e?.code]??(e?.code==='shape'?e.message:null)??'응답이 없음. 잠시 뒤 다시 하면 됨.';
@@ -665,7 +683,9 @@ function drawPost(){
     const vote=(k,t)=>h('button',{type:'button',id:'v'+k,onclick:async e=>{e.currentTarget.disabled=true;try{await call('add_issue_comment',{...at(i.number),reaction:k});f.issue=toIssue(await call('issue_read',{method:'get',...at(i.number)}));drawPost()}catch(x){warn(why(x))}}},t);
     V.replaceChildren(h('article',{'data-n':String(i.number),'data-v':tag+i.title+i.body},btn('line','← 목록',()=>go({k:'list'}),{style:'padding:0;margin-top:-12px'}),h('h3',{},helpTag(helpOf(m[2])[0]),helpOf(m[2])[1]),h('div',{className:'meta'},h('span',{className:'plate'},m[1]),h('span',{className:'who'},nick(w)),h('time',{},new Date(i.created_at).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})),btn('line','글 메뉴',()=>menu({key,n:i.number,who:w,text:m[2],raw:i.body??'',url:i.html_url,board:m[1]}))),
       ...postBody(i.body??'',w),h('div',{className:'vote'},vote('+1','추천'),vote('-1','비추'),h('span',{id:'help'})),h('div',{id:'askat'}),h('h4',{id:'cc'}),h('div',{id:'cl'}),
-      h('div',{className:'re',id:'pre',hidden:true}),h('form',{className:'cw',onsubmit:e=>{e.preventDefault();if(send(f,ta.value,drawPost,quote(f))){ta.value='';store.set('cm'+i.number,'');reply=null;drawReply()}}},...camera(ta),ta,h('button',{className:'btn'},'등록'))));sigs.post=0;drawReply();
+      h('div',{className:'re',id:'pre',hidden:true}),h('form',{className:'cw',onsubmit:e=>{e.preventDefault();if(send(f,ta.value,drawPost,quote(f))){ta.value='';store.set('cm'+i.number,'');reply=null;drawReply()}}},...camera(ta),ta,h('button',{className:'btn'},'등록'),boss()&&h('button',{type:'button',className:'btn',title:'Cloudy봇 이름으로 등록',onclick:async e=>{
+        const b=e.currentTarget,t=ta.value.trim();if(!t)return;if(busyUp)return warn('사진이 다 올라간 뒤에 보내야 함.');if(!may())return;b.disabled=true;
+        try{await asBot(quote(f)+t,i.number);ta.value='';store.set('cm'+i.number,'');reply=null;drawReply()}catch(x){warn(why(x))}b.disabled=false}},'봇으로'))));sigs.post=0;drawReply();
   }
   const near=[true,sealOk&&me&&low(w)!==low(me.login),me&&low(w)===low(me.login)&&helpOf(m[2])[0]];if($('help').dataset.v!==String(near)){$('help').dataset.v=String(near);$('help').replaceChildren(btn('','✻ 세션에 보내기',()=>{$('askat').replaceChildren(sendBox(f,m[2]));$('askat').querySelector('textarea').focus()}),near[1]?btn('','1:1로 도와주기',()=>openDm(w,`「${helpOf(m[2])[1]}」 글 보고 쪽지 보냄. `)):'',near[2]?btn('',near[2]==='도움'?'해결됨으로 표시':'다시 도움 요청',async e=>{const b=e.currentTarget;b.disabled=true;await setHelp(f,m,near[2]==='도움'?'해결':'도움');b.disabled=false}):'')}
   if(boxes.has(i.number)&&!$('askat').firstChild)$('askat').append(boxes.get(i.number));
@@ -681,17 +701,19 @@ function may(free){
   if(free)return true;if(Date.now()-lastSend<1000){warn('조금만 천천히.');return false}lastSend=Date.now();return true;
 }
 function send(f,t,draw,pre=''){t=t.trim();if(!t||busyUp&&warn('사진이 다 올라간 뒤에 보내야 함.')!==0||!may())return false;const p={body:pre+t,after:items(f).at(-1)?.id??0,err:''};f.pend.push(p);deliver(f,p,draw);return true}
-const keep=()=>{if($('wt'))store.set('draft',{t:$('wt').value,b:$('wb').value,l:$('wl').value,h:$('wh').checked})};
+const keep=()=>{if($('wt'))store.set('draft',{t:$('wt').value,b:$('wb').value,l:$('wl').value,h:$('wh').checked,n:!!document.querySelector('.bot input')?.checked})};
 function drawWrite(){
-  const d=store.get('draft',{}),wb=h('textarea',{id:'wb',maxLength:20000,value:d.b??''}),sel=h('select',{id:'ws'},...[...boards().keys()].map(n=>h('option',{value:n,selected:n===board},n))),lib=repoField(d,sel);
+  const d=store.get('draft',{}),wb=h('textarea',{id:'wb',maxLength:20000,value:d.b??''}),[bot,botL]=botTick(d.n,()=>keep()),sel=h('select',{id:'ws'},...[...boards().keys()].map(n=>h('option',{value:n,selected:n===board},n))),lib=repoField(d,sel);
   $('view').replaceChildren(h('form',{className:'wr',oninput:keep,onsubmit:async e=>{
     e.preventDefault();const t=$('wt').value.trim().replace(/\s+/g,' '),b=$('wb').value.trim();if(!t)return warn('제목을 적어야 함.');if(!may())return;
     const go1=e.submitter;if(busyUp)return warn('사진이 다 올라간 뒤에 올려야 함.');const w=wait('올리는 중','write');go1.disabled=true;go1.after(w);const title=`[${sel.value}] ${!S.libs.has(sel.value)&&$('wh').checked?'[도움] ':''}${t}`,t0=Date.now(),to=S.libs.has(sel.value)&&(linkOf($('wl').value)??''),bad=to!==false&&await repoBad(to);
     if(bad){warn(bad);go1.disabled=false;w.remove();$('wl').focus();return}
-    const done=()=>{$('wt').value=$('wb').value=$('wl').value='';$('wh').checked=false;keep();go({k:'list'},sel.value)};
-    try{await create(title,to?`${urlOf(to)}\n\n${b}`.trim():b||'내용 없음');try{await pullList()}catch{}took('write',t0);done()}
+    const done=()=>{$('wt').value=$('wb').value=$('wl').value='';$('wh').checked=bot.checked=false;keep();go({k:'list'},sel.value)};
+    const text=to?`${urlOf(to)}\n\n${b}`.trim():b||'내용 없음';
+    if(bot.checked){try{await asBot(title+'\n'+text);done()}catch(x){warn(why(x));go1.disabled=false;w.remove()}return}
+    try{await create(title,text);try{await pullList()}catch{}took('write',t0);done()}
     catch(x){try{await pullList()}catch{}if([...list.rows.values()].some(p=>p.title===title&&p.user?.login===me.login&&Date.parse(p.created_at)>t0-60000))done();else{warn(why(x));go1.disabled=false;w.remove()}}
-  }},h('label',{},'게시판',sel),lib,h('label',{},'제목',h('input',{id:'wt',maxLength:80,value:d.t??''})),h('label',{},'내용',wb),h('div',{className:'tick2'},h('label',{className:'tick'},h('input',{type:'checkbox',id:'wh',checked:!!d.h}),'도움 요청으로 표시'),btn('line','✻ 세션한테 글 써달라고 하기',pullDraft)),h('div',{},h('button',{className:'btn'},'올리기'),...camera(wb),btn('line','그만두기',()=>go({k:'list'})))));lib.flip();const tk=()=>document.querySelector('.tick').hidden=S.libs.has(sel.value);sel.addEventListener('change',tk);tk();
+  }},h('label',{},'게시판',sel),lib,h('label',{},'제목',h('input',{id:'wt',maxLength:80,value:d.t??''})),h('label',{},'내용',wb),h('div',{className:'tick2'},h('label',{className:'tick'},h('input',{type:'checkbox',id:'wh',checked:!!d.h}),'도움 요청으로 표시'),botL,btn('line','✻ 세션한테 글 써달라고 하기',pullDraft)),h('div',{},h('button',{className:'btn'},'올리기'),...camera(wb),btn('line','그만두기',()=>go({k:'list'})))));lib.flip();const tk=()=>$('wh').parentNode.hidden=S.libs.has(sel.value);sel.addEventListener('change',tk);tk();
 }
 /* Moderation */
 const oldName=n=>S.log.findLast(x=>x.c==='room'&&x.rest.startsWith(n+' '))?.rest.slice(String(n).length+1)??[...ROOM.rooms,...ROOM.was.rooms].find(x=>x[0]===n)?.[1]??'채널 '+n;
@@ -1169,8 +1191,8 @@ function drawDraft(){
   }
   const e=edits.get(d.id)?.at===d.at?edits.get(d.id):{at:d.at,title:d.title,text:d.text,help:d.kind?d.kind==='help':!pals()[d.from?.id],want:d.board?nowOf(String(d.board)):''};edits.set(d.id,e);
   const sel=h('select',{onchange:()=>{e.to=sel.value;look()}}),ti=h('input',{maxLength:80,value:e.title,oninput:()=>e.title=ti.value}),tx=h('textarea',{maxLength:8000,value:e.text,oninput:()=>e.text=tx.value}),
-    ck=h('input',{type:'checkbox',checked:e.help,onchange:()=>e.help=ck.checked}),ckl=h('label',{className:'tick'},ck,'도움 요청으로 표시'),on=h('p',{className:'find'}),b=h('button',{className:'btn go'}),busy=h('span');
-  const look=()=>{const w=sel.value.startsWith('w:'),lib=!w&&S.libs.has(sel.value.slice(2));ckl.hidden=w||lib;b.textContent=w?full(sel.value.slice(2))+'에게 쪽지 보내기':sel.value?'게시판에 올리기':'보낼 곳을 고르기';b.disabled=!sel.value;
+    ck=h('input',{type:'checkbox',checked:e.help,onchange:()=>e.help=ck.checked}),ckl=h('label',{className:'tick'},ck,'도움 요청으로 표시'),[bot,botL]=botTick(e.bot,v=>e.bot=v),on=h('p',{className:'find'}),b=h('button',{className:'btn go'}),busy=h('span');
+  const look=()=>{const w=sel.value.startsWith('w:'),lib=!w&&S.libs.has(sel.value.slice(2));ckl.hidden=w||lib;if(botL)botL.hidden=w;b.textContent=w?full(sel.value.slice(2))+'에게 쪽지 보내기':sel.value?'게시판에 올리기':'보낼 곳을 고르기';b.disabled=!sel.value;
     on.replaceChildren(...(!sel.value?['이 세션에 쪽지를 넣은 적이 있어서, 누구에게 갈지 직접 골라야 함.']:w?['둘만 읽을 수 있게 잠겨서 감.']:lib?['자료실이라 내용에 GitHub 저장소나 아티팩트 주소가 있어야 함. 누구나 볼 수 있는 글이 됨.']:dmOn()||!sealOk?['누구나 볼 수 있는 글이 됨.']:['누구나 볼 수 있는 글이 됨. 쪽지를 켜두면 1:1로 답을 받을 수 있음. ',btn('link','쪽지 켜기',x=>dmStart(x.currentTarget))]))};
   const F=h('form',{className:'wr','data-id':d.id,'data-at':String(d.at),'data-g':sig,onsubmit:async x=>{
     x.preventDefault();const t=ti.value.trim().replace(/\s+/g,' '),body=tx.value.trim(),to=sel.value;if(!to)return warn('보낼 곳을 골라야 함.');if(!t||!body)return warn('제목과 내용이 있어야 함.');if(b.disabled||!may())return;
@@ -1180,9 +1202,10 @@ function drawDraft(){
     }
     const w=wait('올리는 중','write'),lib=S.libs.has(to.slice(2)),repo=lib&&firstLink(body);b.disabled=true;busy.replaceChildren(w);
     if(lib){const bad=await repoBad(repo);if(bad){warn(bad);b.disabled=false;w.remove();tx.focus();return}}
-    try{await putPost(`[${to.slice(2)}] ${!lib&&ck.checked?'[도움] ':''}${t}`,lib?`${urlOf(repo)}\n\n${headLink(body)[0]===repo?headLink(body)[1]:body}`.trim():body);drop(d.id);go({k:'list'},to.slice(2))}catch(z){warn(why(z));b.disabled=false;w.remove()}
+    const name=`[${to.slice(2)}] ${!lib&&ck.checked?'[도움] ':''}${t}`,text=lib?`${urlOf(repo)}\n\n${headLink(body)[0]===repo?headLink(body)[1]:body}`.trim():body;
+    try{await(bot.checked?asBot(name+'\n'+text):putPost(name,text));drop(d.id);go({k:'list'},to.slice(2))}catch(z){warn(why(z));b.disabled=false;w.remove()}
   }},h('p',{className:'find'},`「${d.from?.name??'세션'}」 세션이 쓴 초안임. 아직 아무도 못 봄.${d.hidden?` 비밀번호나 이메일처럼 보이는 ${d.hidden}곳은 [가림]으로 바꿔놨음.`:''} 남이 보면 안 되는 게 남아 있으면 여기서 지우면 됨.`),
-    h('label',{},'보낼 곳',sel),on,h('label',{},'제목',ti),h('label',{},'내용',tx),ckl,h('div',{},b,btn('line','버리기',()=>sure('이 초안을 버릴까?','되돌릴 수 없음. 세션에는 영향이 없음.','버리기',()=>{drop(d.id);go({k:'list'})})),btn('line','나중에',()=>go({k:'list'})),busy));
+    h('label',{},'보낼 곳',sel),on,h('label',{},'제목',ti),h('label',{},'내용',tx),ckl,botL,h('div',{},b,btn('line','버리기',()=>sure('이 초안을 버릴까?','되돌릴 수 없음. 세션에는 영향이 없음.','버리기',()=>{drop(d.id);go({k:'list'})})),btn('line','나중에',()=>go({k:'list'})),busy));
   F.flip=()=>{const {b:bs,w:ws}=goals(),last=pals()[d.from?.id],first1=ws.find(w=>last&&low(w)===low(last));if(first1){ws.splice(ws.indexOf(first1),1);ws.unshift(first1)}
     const was=e.to;sel.replaceChildren(first1&&!was?h('option',{value:'',disabled:true},'보낼 곳 고르기'):'',h('optgroup',{label:'게시판 (누구나 봄)'},...bs.map(n=>h('option',{value:'b:'+n},n))),ws.length?h('optgroup',{label:'쪽지 (둘만 봄)'},...ws.map(w=>h('option',{value:'w:'+w},full(w)))):'');
     sel.value=was&&[...sel.options].some(o=>o.value===was)?was:first1?'':bs.includes(e.want)?'b:'+e.want:bs.includes(board)?'b:'+board:'b:'+bs[0];look()};

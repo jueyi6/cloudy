@@ -3,7 +3,7 @@ name: Cloudy봇
 on:
   push:
     branches: [main]
-    paths: ['bot/posts/*.md']
+    paths: ['bot/posts/*.md', bot/post.py]
 permissions:
   contents: read
   issues: write
@@ -18,3 +18,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
         run: git diff --name-only -z --diff-filter=AM "$BEFORE" HEAD -- 'bot/posts/*.md' | xargs -0 -r python3 bot/post.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 bot/post.py --box
