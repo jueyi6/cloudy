@@ -44,6 +44,9 @@ article{padding:8px 20px 28px;max-width:800px}article h3{font-size:17px;line-hei
 .cloud{flex:none;display:inline-block;width:18px;height:18px;margin-left:4px;vertical-align:-4px}.post small .cloud{width:16px;height:16px;margin-left:3px;vertical-align:-3px}
 .cl{fill:light-dark(#dfe9f3,#e8eff7);stroke:light-dark(#6d8299,#aebdcc)}.cl.g{fill:light-dark(#aab6c3,#8c99a8);stroke:light-dark(#5a6978,#c3ced9)}.cl.k{fill:light-dark(#6d7886,#5d6875);stroke:light-dark(#3f4955,#a9b5c2)}.wa{fill:light-dark(#3d9be0,#69b7f0)}.wl{stroke:light-dark(#2f8ad0,#69b7f0)}.bo{fill:#ffc21a;stroke:light-dark(#a87400,#ffc21a)}
 .grow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;color:var(--inactive)}.grow div{padding:8px 2px 6px;border-radius:8px;border:1px solid transparent}.grow .cloud{display:block;width:34px;height:34px;margin:0 auto 2px}.grow .far .cloud{opacity:.5}.grow .now{border-color:var(--claude);color:var(--text)}@media(max-width:480px){.grow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 프로필 */
+.nk{font:inherit;color:inherit;text-align:left;min-height:0;padding:6px 0;margin:-6px 0;overflow-wrap:anywhere}@media(hover:hover){.nk:hover,.post small.nk:hover{text-decoration:underline;text-underline-offset:3px}.av.nk{cursor:pointer}}
+.av.nk{padding:0;margin:0;text-align:center}.pf{display:flex;gap:12px;align-items:center;margin-bottom:4px}.pf .av{position:static;flex:none}.pf h3,.pf p{margin:0}.pf h3 small{font-weight:400;font-size:13px;color:var(--claude);margin-left:6px}.pf a{color:var(--permission);overflow-wrap:anywhere}.mineof{display:grid}.mineof button{display:flex;gap:10px;min-height:36px;align-items:center;text-align:left}.mineof b{font-weight:400;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mineof time,.mineof p{color:var(--inactive);font-size:13px;margin:0}.mineof button:hover b{color:var(--permission)}
 /* 최근 활동한 사람 (방장만) */
 #on{margin-left:auto;color:var(--success);white-space:nowrap}#on[hidden]{display:none}#chat header:has(#on:not([hidden])){flex-wrap:nowrap;align-items:flex-start}#chat header:has(#on:not([hidden])) #rooms{width:auto;flex:1;min-width:0}#on{min-height:30px}
 /* 후기 글 */
@@ -633,8 +636,20 @@ job('on',async()=>{
   $('on').hidden=!onAt;$('on').textContent=`활동 ${near.length}명`;
 },()=>BEAT);
 const BEAT=120000;
-$('on').onclick=()=>show(h('h3',{},'최근 1시간에 활동한 사람'),h('p',{},near.length?'채팅, 글, 댓글을 쓴 사람만 나옴. 이 목록은 나만 봄.':'아직 없음. 채팅, 글, 댓글을 쓴 사람만 나오고, 이 목록은 나만 봄.'),...near.map(x=>{const n=Math.floor((Date.now()-x.t)/60000);return h('div',{className:'re'},h('span',{},nick(x.w),cloud(x.w)),h('small',{},`${x.k} · ${n<1?'방금':n+'분 전'}`))}),btn('line','닫기',shut));
-const head=(w,...t)=>[h('span',{className:'av','aria-hidden':'true'},[...nick(w)][0].toUpperCase()),h('div',{className:'who'},nick(w),cloud(w),h('time',{},...t))];
+$('on').onclick=()=>show(h('h3',{},'최근 1시간에 활동한 사람'),h('p',{},near.length?'채팅, 글, 댓글을 쓴 사람만 나옴. 이 목록은 나만 봄.':'아직 없음. 채팅, 글, 댓글을 쓴 사람만 나오고, 이 목록은 나만 봄.'),...near.map(x=>{const n=Math.floor((Date.now()-x.t)/60000);return h('div',{className:'re'},h('span',{},name1(x.w),cloud(x.w)),h('small',{},`${x.k} · ${n<1?'방금':n+'분 전'}`))}),btn('line','닫기',shut));
+const HOVER=matchMedia('(hover:hover)').matches;
+/* A name opens who it is. The GitHub account is shown because it is public anyway; hiding it here would only look private. */
+const real=w=>w===BOT||LOGIN.test(w??''),face=(w,c='av')=>h('span',{className:c,'aria-hidden':'true',onclick:real(w)&&c!=='av'?()=>profile(w):null},[...nick(w)][0].toUpperCase()),name1=w=>real(w)?btn('nk',nick(w),()=>profile(w),{title:'프로필 보기'}):nick(w);
+const postsOf=w=>{shut();go({k:'list'},ALL);find='@'+nick(w);if($('q'))$('q').value=find;drawView();search().catch(e=>warn(why(e)))};
+function profile(w){
+  const mine=low(w)===low(me?.login),bot=w===BOT,[p,up]=deeds(w),n=grown(w),box=h('div',{className:'mineof'});
+  const draw=done=>{const l=rows().filter(p=>low(p.user?.login)===low(w));box.replaceChildren(...l.slice(0,5).map(p=>h('button',{type:'button',onclick:()=>{shut();open(p.number)}},h('b',{},helpOf(p.name)[1]),h('time',{},when(p.created_at)))),...(l.length?l.length>5?[btn('act','글 모두 보기',()=>postsOf(w))]:[]:[h('p',{},done?'아직 없음.':'찾는 중')]))};
+  show(h('div',{className:'pf',style:hue(w)},face(w),h('div',{},h('h3',{},nick(w),cloud(w),rank(w)&&h('small',{},rank(w))),h('p',{},bot?'자료와 후기를 모아 올리는 봇':h('a',{href:'https://github.com/'+encodeURIComponent(w),target:'_blank',rel:'noopener noreferrer'},'GitHub: '+w)))),
+    n>=0&&h('p',{},[SKY[n][1],p+'점',up>0&&'도움됨 누적 '+up].filter(Boolean).join(' · ')),h('h3',{style:'margin-top:8px'},'쓴 글'),box,
+    mine?act('닉네임 바꾸기',()=>$('mine').click()):!bot&&sealOk&&me&&act('쪽지 보내기',()=>{shut();openDm(w)}),btn('line','닫기',shut));
+  draw(!mcp);if(mcp)call('search_issues',{...at(),query:'is:open author:'+w,perPage:50,fields:SHOW}).then(x=>{for(const i of toList(x).issues)if(!list.rows.has(i.number)&&low(i.user?.login)===low(w))addRow(i)}).catch(()=>{}).then(()=>draw(true));
+}
+const head=(w,...t)=>[face(w,real(w)?'av nk':'av'),h('div',{className:'who'},name1(w),cloud(w),h('time',{},...t))];
 const follows=(prev,w,t)=>prev&&prev.user?.login===w&&t-Date.parse(prev.created_at)<300000;
 const forMe=(m,b)=>me&&m.user?.login!==me.login&&(low(b.to)===low(me.login)||S.nicks.has(low(me.login))&&b.t.includes('@'+nick(me.login))||new RegExp('@'+me.login+'(?![\\w-])','i').test(b.t));
 function say(f,m,prev){
@@ -725,7 +740,7 @@ function drawView(){
     const r=rows().filter(p=>(board===ALL||p.board===board)&&matches(p)&&(tab==='all'||(tab==='help'?helpOf(p.name)[0]==='도움':isBest(p.number)))),up=find?[]:r.filter(p=>S.pin.has('p'+p.number)),o=[...up,...r.filter(p=>!up.includes(p))];
     if(same('view',[board,tab,find,o.map(p=>[p.number,p.title,p.board,p.comments,read.has(p.number),tops.get(p.number)?.up,nick(p.user?.login),grown(p.user?.login)]),up.length,list.more,new Date().toDateString()]))return;
     const top=V.scrollTop;
-    $('rows').replaceChildren(...o.map(p=>h('button',{type:'button',className:'post'+(read.has(p.number)?' read':''),onclick:()=>open(p.number)},h('span',{className:'t'},S.pin.has('p'+p.number)&&h('span',{className:'plate pin'},'공지'),board===ALL&&h('span',{className:'plate'},p.board),helpTag(helpOf(p.name)[0]),h('b',{},helpOf(p.name)[1]),p.comments?h('i',{},p.comments):null),h('small',{},tops.get(p.number)?.up?'추천 '+tops.get(p.number).up:''),h('small',{},nick(p.user?.login),cloud(p.user?.login)),h('time',{},when(p.created_at)))),
+    $('rows').replaceChildren(...o.map(p=>h('button',{type:'button',className:'post'+(read.has(p.number)?' read':''),onclick:()=>open(p.number)},h('span',{className:'t'},S.pin.has('p'+p.number)&&h('span',{className:'plate pin'},'공지'),board===ALL&&h('span',{className:'plate'},p.board),helpTag(helpOf(p.name)[0]),h('b',{},helpOf(p.name)[1]),p.comments?h('i',{},p.comments):null),h('small',{},tops.get(p.number)?.up?'추천 '+tops.get(p.number).up:''),h('small',{className:HOVER?'nk':'',onclick:HOVER&&real(p.user?.login)?e=>{e.stopPropagation();profile(p.user.login)}:null},nick(p.user?.login),cloud(p.user?.login)),h('time',{},when(p.created_at)))),
       !o.length&&note(find?'찾은 글이 없음.':tab==='best'?`아직 개념글이 없음. 추천이 비추보다 ${ROOM.best}개 많거나 운영진이 고르면 올라옴.`:tab==='help'?'지금 도움을 기다리는 글이 없음.':'아직 글이 없음. 첫 글을 남겨보기.')||'',
       list.more?btn('line','지난 글 더 보기',async e=>{e.target.disabled=true;try{await pullList(true)}catch(x){warn(why(x))}sigs.view=0;drawView()},{style:'margin:14px 20px'}):'');
     V.scrollTop=top;
@@ -752,7 +767,7 @@ function drawPost(){
   }
   const near=[true,sealOk&&me&&low(w)!==low(me.login),me&&low(w)===low(me.login)&&helpOf(m[2])[0]];if($('help').dataset.v!==String(near)){$('help').dataset.v=String(near);$('help').replaceChildren(btn('','✻ 세션에 보내기',()=>{$('askat').replaceChildren(sendBox(f,m[2]));$('askat').querySelector('textarea').focus()}),near[1]?btn('','1:1로 도와주기',()=>openDm(w,`「${helpOf(m[2])[1]}」 글 보고 쪽지 보냄. `)):'',near[2]?btn('',near[2]==='도움'?'해결됨으로 표시':'다시 도움 요청',async e=>{const b=e.currentTarget;b.disabled=true;await setHelp(f,m,near[2]==='도움'?'해결':'도움');b.disabled=false}):'')}
   if(boxes.has(i.number)&&!$('askat').firstChild)$('askat').append(boxes.get(i.number));
-  $('pw').replaceChildren(...[nick(w),cloud(w)].filter(Boolean));
+  $('pw').replaceChildren(...[name1(w),cloud(w)].filter(Boolean));
   $('v+1').textContent='추천 '+(i.reactions?.['+1']??0);$('v-1').textContent='비추 '+(i.reactions?.['-1']??0);
   if(same('post',mark(f)))return;
   const sum1=total(f),sn=store.get('seen',{});if(sn[i.number]!==sum1){sn[i.number]=sum1;store.set('seen',Object.fromEntries(Object.entries(sn).slice(-600)));if(row)row.comments=sum1;drawAlarm()}
@@ -818,7 +833,7 @@ function menu(x){
     mod()&&x.n&&flip('pin','공지로 올리기','공지에서 내리기','pin'),mod()&&x.n&&act(isBest(x.n)?'개념글에서 내리기':'개념글로 올리기',()=>{shut();order((isBest(x.n)?'/unbest ':'/best ')+x.key)}),
     can&&act('글 삭제',()=>{shut();order('/hide '+x.key).then(ok=>ok&&x.n&&go({k:'list'}))},true),can&&act('강퇴 또는 차단',()=>ban(x.who),true),can&&S.nicks.has(low(x.who))&&act('닉네임 초기화',()=>{shut();order('/unnick '+x.who)}),
     !mine&&sealOk&&me&&act('쪽지 보내기',()=>{shut();openDm(x.who)}),
-    act('이 사람 글 보기',()=>{shut();go({k:'list'},ALL);find='@'+nick(x.who);if($('q'))$('q').value=find;drawView();search().catch(e=>warn(why(e)))}),
+    act('프로필 보기',()=>profile(x.who)),
     !mine&&!mod()&&logOk&&act('신고',()=>report(x),true),
     !mine&&act('이 사람 글 나에게만 숨기기',()=>{mute.add(x.who);store.set('mute',[...mute]);shut();sigs={};drawAll()}),
     (!mine||boss())&&/^https:\/\/github\.com\//.test(x.url??'')&&h('a',{className:'line',href:x.url,target:'_blank',rel:'noopener noreferrer',style:'padding:10px 0;color:inherit'},boss()?'GitHub에서 완전히 지우기':'GitHub에서 신고'),
@@ -920,7 +935,7 @@ $('cf').onsubmit=e=>{e.preventDefault();const f=chat;if(send(f,$('msg').value,()
 $('write').onclick=()=>go({k:'write'});$('office').onclick=()=>go({k:'office'});
 $('mine').onclick=()=>{
   if(!me)return warn('아직 연결되지 않았음.');const i=h('input',{maxLength:16,value:nick(me.login)});i.setAttribute('aria-label','닉네임');
-  show(h('h3',{},'닉네임'),h('p',{},'한글, 영어, 숫자 16자까지. 전에 쓴 글에도 바로 적용됨.'),h('form',{className:'cw',style:'margin:0',onsubmit:e=>{e.preventDefault();rename(i.value.trim(),e.submitter)}},i,h('button',{className:'btn'},'바꾸기')),...(helped?growth():[]),
+  show(h('h3',{},'닉네임'),h('p',{},`한글, 영어, 숫자 16자까지. 전에 쓴 글에도 바로 적용됨. 닉을 누르면 GitHub 아이디(${me.login})는 누구나 볼 수 있음.`),h('form',{className:'cw',style:'margin:0',onsubmit:e=>{e.preventDefault();rename(i.value.trim(),e.submitter)}},i,h('button',{className:'btn'},'바꾸기')),...(helped?growth():[]),
     btn('act','GitHub 알림 끄는 법',()=>{store.set('hush',false);hush()}),mute.size>0&&h('h3',{style:'margin-top:12px'},'나에게만 숨긴 사람'),...[...mute].map(w=>h('div',{className:'re'},h('span',{},nick(w)),btn('','풀기',()=>{mute.delete(w);store.set('mute',[...mute]);sigs={};drawAll();$('mine').click()}))),btn('line','닫기',shut));
 };
 async function rename(v,b){
