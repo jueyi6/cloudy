@@ -53,12 +53,21 @@ const stars=p=>p.stars.n?`<span class="star">★ ${p.stars.avg}</span> (${p.star
 function article(p,up){
   if(!p.notes.length)return rich(p.body,up);
   const [url,top,...more]=p.body.split(/\n[ \t]*\n|(?<=^https:\/\/\S+)\n/),about=more.filter(t=>t.startsWith('외부 후기는 ')),rest=more.filter(t=>!about.includes(t));
-  return`<p class="sum">${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<i></i>')}</p>${rich(top,up)}<details><summary>설치와 주의할 점</summary>${rich([url,...rest].join('\n\n'),up)}</details><details><summary>외부 후기 ${p.notes.length}개</summary>${about.length?`<div class="dim">${rich(about[0].split('\n')[0],up)}</div>`:''}<ul class="notes">${p.notes.map(x=>note(x,up)).join('')}</ul></details>`;
+  return`<p class="sum">${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<i></i>')}<i></i><a href="#write">후기 남기기</a></p>${rich(top,up)}<details><summary>설치와 주의할 점</summary>${rich([url,...rest].join('\n\n'),up)}</details><details><summary>외부 후기 ${p.notes.length}개</summary>${about.length?`<div class="dim">${rich(about[0].split('\n')[0],up)}</div>`:''}<ul class="notes">${p.notes.map(x=>note(x,up)).join('')}</ul></details>`;
 }
 
 const ask=/```text\n([\s\S]*?)\n\s*```/.exec(readme)?.[1].trim();if(!ask)throw Error('README에서 들어오기 문장을 못 찾음');
 /* 윈도우는 긴 주소를 못 열어서, 버튼에는 README를 가리키는 짧은 문장만 넣음. */
 const open='claude-cli://open?q='+encodeURIComponent(`https://github.com/${REPO} README의 "들어오기" 2번 문장대로 내 Cloudy를 만들어줘.`);
+/* 후기는 GitHub 댓글이라 GitHub 계정만 있으면 남길 수 있음. 댓글 칸을 대신 채워줄 방법이 없어서, 복사해주고 그 글을 열어줌.
+   첫 줄의 별은 Cloudy가 별점으로 읽는 형식이고, @와 <는 알림이나 태그가 되지 않게 Cloudy처럼 넓은 글자로 바꿈. */
+const write=p=>`<section id="write"><h2>써봤으면 후기 남기기</h2><form id="wf"><fieldset><legend>별점</legend>${[1,2,3,4,5].map(n=>`<label><input type="radio" name="s" value="${n}" aria-label="${n}점"><span aria-hidden="true">★</span></label>`).join('')}</fieldset>
+<label class="t">후기 (안 써도 됨)<textarea id="wt" maxlength="3000" rows="4" placeholder="어디에 썼는지, 뭐가 좋고 별로였는지"></textarea></label>
+<p><a class="btn main" id="wb" href="https://github.com/${REPO}/issues/${p.n}#issue-comment-box" target="_blank" rel="noopener noreferrer">복사하고 GitHub 열기</a></p><p id="wm" role="status"></p><pre id="wp" hidden></pre></form>
+<p class="dim">GitHub 계정이 있어야 함. 열린 페이지 맨 아래 댓글 칸에 붙여넣고 Comment를 누르면 됨. 내 GitHub 아이디로 누구나 볼 수 있게 올라가고, 이 페이지에는 별점 평균과 사람 수만 몇 분 뒤에 나옴.</p></section>
+<script>document.getElementById('wb').onclick=e=>{const g=i=>document.getElementById(i),s=+(document.querySelector('#wf input:checked')||{}).value,m=g('wm');if(!s){e.preventDefault();m.textContent='별점을 먼저 골라야 함.';return}
+const v='★'.repeat(s)+'☆'.repeat(5-s)+(g('wt').value.trim()?'\\n'+g('wt').value.trim().replace(/[@<&]/g,c=>({'@':'＠','<':'＜','&':'＆'})[c]):''),a=document.createElement('textarea');a.value=v;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();
+g('wp').hidden=ok;g('wp').textContent=v;m.textContent=ok?'복사됐음. 열린 GitHub 페이지의 댓글 칸에 붙여넣으면 됨.':'자동으로 복사가 안 됐음. 아래 글을 직접 복사해서 댓글 칸에 붙여넣으면 됨.'}</script>`;
 const CSS=COLORS+readFileSync(here('site/style.css'),'utf8');
 const page=({title,about,path,img,up,main})=>`<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -85,8 +94,8 @@ ${tube.length?`<section id="유튜브"><h2>유튜브</h2><ul class="tube">${tube
 for(const p of posts){
   const about=(p.about||p.body.replace(/```[\s\S]*?```|https:\/\/\S+/g,'')).replace(/\s+/g,' ').trim().slice(0,150),i=posts.filter(x=>x.board===p.board),next=i[i.indexOf(p)+1]??(i[0]!==p&&i[0]);
   save(`p/${p.n}/index.html`,page({title:p.full,about,path:`p/${p.n}/`,img:p.films[0]?`img/${p.films[0]}.jpg`:'cover.png',up:'../../',main:`<main class="post"><article><h1>${esc(p.name)}</h1>${p.about?`<p class="sub">${esc(p.about)}</p>`:''}<p class="dim">${NICK} · <time datetime="${p.at}">${day(p.at)}</time></p>
-${article(p,'../../')}</article>
-<nav class="more">${next?`<a href="../${next.n}/">다음 글: ${esc(next.name)}</a>`:''}<a href="../../#join">써봤으면 들어와서 별점과 후기 남기기</a></nav></main>`}));
+${article(p,'../../')}</article>${p.notes.length?write(p):''}
+<nav class="more">${next?`<a href="../${next.n}/">다음 글: ${esc(next.name)}</a>`:''}<a href="../../#join">Cloudy에 들어와서 같이 얘기하기</a></nav></main>`}));
 }
 save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['',...posts.map(p=>`p/${p.n}/`)].map(u=>`<url><loc>${HOME}${u}</loc></url>`).join('')}</urlset>\n`);
 save('404.html',page({title:'없는 글 - Cloudy',about:'지워졌거나 없는 글임.',path:'404.html',img:'cover.png',up:HOME,main:`<main><section class="top"><h1>지워졌거나 없는 글임</h1><p><a href="${HOME}">글 목록 보기</a></p></section></main>`}));
