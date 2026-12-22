@@ -49,11 +49,11 @@ const MARK={추천:'up',애매:'so',비추:'dn'},mark=(k,n='')=>`<span class="${
 const note=(x,up)=>`<li><h3>${x.mark?mark(x.mark)+' ':''}${esc(x.from)}</h3>${rich(x.text,up)}<a class="src" href="${esc(x.url)}" rel="noopener noreferrer">원문</a></li>`;
 /* Cloudy 이용자의 댓글 글은 싣지 않고, 별점 평균과 사람 수만 보여줌. */
 const stars=p=>p.stars.n?`<span class="star">★ ${p.stars.avg}</span> (${p.stars.n}명)`:'',marks=p=>tally(p.notes).map(([k,n])=>mark(k,n)).join(' · ')||p.notes.length+'개';
-/* 도구 글은 소개 한 문단만 펼쳐두고, 설치 방법은 접어서 후기가 먼저 보이게 함. */
+/* 도구 글은 별점과 소개 한 문단만 펼쳐두고, 설치 방법과 외부 후기는 접어둠. */
 function article(p,up){
   if(!p.notes.length)return rich(p.body,up);
   const [url,top,...more]=p.body.split(/\n[ \t]*\n|(?<=^https:\/\/\S+)\n/),about=more.filter(t=>t.startsWith('외부 후기는 ')),rest=more.filter(t=>!about.includes(t));
-  return`<p class="sum">${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<i></i>')}</p>${rich(top,up)}<details><summary>설치와 주의할 점</summary>${rich([url,...rest].join('\n\n'),up)}</details></article><section><h2>외부 후기 ${p.notes.length}개</h2>${about.length?`<div class="dim">${rich(about[0].split('\n')[0],up)}</div>`:''}<ul class="notes">${p.notes.map(x=>note(x,up)).join('')}</ul></section>`;
+  return`<p class="sum">${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<i></i>')}</p>${rich(top,up)}<details><summary>설치와 주의할 점</summary>${rich([url,...rest].join('\n\n'),up)}</details><details><summary>외부 후기 ${p.notes.length}개</summary>${about.length?`<div class="dim">${rich(about[0].split('\n')[0],up)}</div>`:''}<ul class="notes">${p.notes.map(x=>note(x,up)).join('')}</ul></details>`;
 }
 
 const ask=/```text\n([\s\S]*?)\n\s*```/.exec(readme)?.[1].trim();if(!ask)throw Error('README에서 들어오기 문장을 못 찾음');
@@ -85,7 +85,7 @@ ${tube.length?`<section id="유튜브"><h2>유튜브</h2><ul class="tube">${tube
 for(const p of posts){
   const about=(p.about||p.body.replace(/```[\s\S]*?```|https:\/\/\S+/g,'')).replace(/\s+/g,' ').trim().slice(0,150),i=posts.filter(x=>x.board===p.board),next=i[i.indexOf(p)+1]??(i[0]!==p&&i[0]);
   save(`p/${p.n}/index.html`,page({title:p.full,about,path:`p/${p.n}/`,img:p.films[0]?`img/${p.films[0]}.jpg`:'cover.png',up:'../../',main:`<main class="post"><article><h1>${esc(p.name)}</h1>${p.about?`<p class="sub">${esc(p.about)}</p>`:''}<p class="dim">${NICK} · <time datetime="${p.at}">${day(p.at)}</time></p>
-${article(p,'../../')}${p.notes.length?'':'</article>'}
+${article(p,'../../')}</article>
 <nav class="more">${next?`<a href="../${next.n}/">다음 글: ${esc(next.name)}</a>`:''}<a href="../../#join">써봤으면 들어와서 별점과 후기 남기기</a></nav></main>`}));
 }
 save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['',...posts.map(p=>`p/${p.n}/`)].map(u=>`<url><loc>${HOME}${u}</loc></url>`).join('')}</urlset>\n`);

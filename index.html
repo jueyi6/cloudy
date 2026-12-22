@@ -724,7 +724,7 @@ function drawPost(){
   if(f.rate){
     const s=score(all),t=tally(ext.map(x=>x[1]));
     $('sum').replaceChildren(h('div',{},s.n?[h('span',{className:'star'},'★ '),h('b',{},s.avg),` 별점 ${s.n}명`]:'아직 별점 없음'),ext.length?h('div',{},'외부 후기 ',...t.length?t.flatMap(([k,n],j)=>[j?' · ':'',h('span',{className:MARK[k]},`${k} ${n}`)]):[ext.length+'개']):'',btn('line','별점 남기기',()=>{$('pick').scrollIntoView({block:'center'});$('pick').querySelector('button').focus({preventScroll:true})}));
-    $('oc').hidden=!ext.length;$('oc').textContent='외부 후기 '+ext.length;lay($('ol'),ext.map(([m,x])=>el(f,m.id,JSON.stringify([m.body,m.reactions,me?.login]),()=>abroad(f,m,x))));
+    $('ox').hidden=!ext.length;$('oc').textContent='외부 후기 '+ext.length;lay($('ol'),ext.map(([m,x])=>el(f,m.id,JSON.stringify([m.body,m.reactions,me?.login]),()=>abroad(f,m,x))));
   }
   $('cc').textContent=(f.rate?'별점과 댓글 ':'댓글 ')+own;lay($('cl'),talk(f,drawPost,false,new Set(ext.map(x=>x[0].id))));
 }
@@ -939,10 +939,10 @@ function postBody(b,by){
   const [r,t]=headLink(b),more=[...reposIn(t),...artsIn(t)].filter(n=>!r||low(n)!==low(r)).slice(0,3);
   return[r&&card(r,by),(t||!r)&&rich(t),...more.map(n=>card(n,by))];
 }
-/* Reviews come first: what the tool is in a few lines, then how to install it folded away, then what people said. */
+/* What the tool is in a few lines. How to install it and the reviews from elsewhere stay folded, so the stars and words of people here come next. */
 function reviewBody(b,by){
   const [r,t]=headLink(b),[top,...more]=t.split(/\n[ \t]*\n/),about=more.filter(p=>p.startsWith('외부 후기는 ')),rest=more.filter(p=>!about.includes(p));
-  return[rich(top),h('details',{className:'how1'},h('summary',{},'설치와 주의할 점'),card(r,by),rest.length>0&&rich(rest.join('\n\n'))),h('h4',{id:'oc',hidden:true}),about.length>0&&h('p',{className:'from'},about.join('\n')),h('div',{id:'ol'})];
+  return[rich(top),h('details',{className:'how1'},h('summary',{},'설치와 주의할 점'),card(r,by),rest.length>0&&rich(rest.join('\n\n'))),h('details',{className:'how1',id:'ox',hidden:true},h('summary',{id:'oc'}),about.length>0&&h('p',{className:'from'},about.join('\n')),h('div',{id:'ol'}))];
 }
 /* The address field a library board adds to the writing form. */
 function repoField(d,sel){
