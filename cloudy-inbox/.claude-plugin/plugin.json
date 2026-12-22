@@ -1,1 +1,1 @@
-{ "name": "cloudy-inbox", "version": "0.3.0", "description": "Puts text sent from Cloudy into the prompt box of the session picked there, and a session's write-up into Cloudy as an unsent draft" }
+{ "license": "MIT", "name": "cloudy-inbox", "version": "0.3.0", "description": "Puts text sent from Cloudy into the prompt box of the session picked there, and a session's write-up into Cloudy as an unsent draft" }
