@@ -15,7 +15,6 @@ permissions:
   issues: write
   pages: write
   id-token: write
-concurrency: cloudy-site
 jobs:
   site:
     # 댓글은 운영 명령(/hide 같은 것)과 봇 후기가 바뀐 때만, 이슈는 봇 글이 바뀐 때만 봄.
@@ -24,6 +23,8 @@ jobs:
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
       (github.event_name == 'issues' && github.event.issue.user.login == 'github-actions[bot]') ||
       (github.event_name == 'issue_comment' && (startsWith(github.event.comment.body, '/') || (github.event.action != 'created' && github.event.comment.user.login == 'github-actions[bot]')))
+    # 여기 둬야 위 조건에 안 걸린 신호(채팅 같은 것)가 기다리던 작업을 밀어내지 않음.
+    concurrency: cloudy-site
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.up.outputs.page_url }}' }
     steps:

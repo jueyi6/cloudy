@@ -98,7 +98,7 @@ console.log(`글 ${posts.length}개, 후기 ${posts.reduce((n,p)=>n+p.notes.leng
 if(process.env.TALLY)try{
   const TITLE='도움된 후기 합계',DAILY=20,sum={},days={},of=w=>sum[w.toLowerCase()]??=[0,0],put=(p,m,x)=>JSON.parse(execFileSync('gh',['api',`repos/${REPO}/${p}`,'-X',m,'--input','-'],{encoding:'utf8',input:JSON.stringify(x)}));
   const did=(x,n)=>{const k=x.user.login.toLowerCase()+' '+day(x.created_at),add=Math.min(n,DAILY-(days[k]??0));days[k]=(days[k]??0)+add;of(x.user.login)[0]+=add};
-  const person=x=>x.user&&x.user.type!=='Bot'&&!mine(x),wrote=new Map(issues.filter(i=>i.state==='open'&&/^\[[^\]]+\] /.test(i.title)&&shown('p'+i.number,i)).map(i=>[i.number,i])),rated=new Set(posts.filter(p=>p.notes.length).map(p=>p.n));
+  const person=x=>x.user&&x.user.type!=='Bot'&&!mine(x),wrote=new Map(issues.filter(i=>i.state==='open'&&/^\[(?!쪽지\])[^\]]+\] /.test(i.title)&&shown('p'+i.number,i)).map(i=>[i.number,i])),rated=new Set(posts.filter(p=>p.notes.length).map(p=>p.n));
   for(const i of wrote.values())if(person(i))did(i,5);
   for(const c of all('issues/comments?sort=created&direction=asc')){
     const n=+c.issue_url.split('/').pop(),text=dec(c.body);if(!wrote.has(n)||!person(c)||text==='(삭제됨)'||!shown('c'+c.id,c))continue;
