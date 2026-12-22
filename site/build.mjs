@@ -1,0 +1,89 @@
+/* Cloudy 공개 페이지: Cloudy봇이 올린 글과 후기만 골라 로그인 없이 읽는 HTML로 만듦. node site/build.mjs 나올폴더
+   숨김과 차단은 index.html의 규칙을 그대로 가져다 쓰므로, 운영실에서 가린 글은 여기서도 빠짐. */
+import {execFileSync} from 'node:child_process';
+import {readFileSync,mkdirSync,writeFileSync,copyFileSync} from 'node:fs';
+const REPO=process.env.GITHUB_REPOSITORY||'jueyi6/cloudy',[OWNER,NAME]=REPO.split('/'),HOME=`https://${OWNER.toLowerCase()}.github.io/${NAME}/`,OUT=process.argv[2]||'_site';
+const BOT='github-actions[bot]',NICK='Cloudy봇',BOARDS=['봇','유튜브'];
+const here=f=>new URL('../'+f,import.meta.url),app=readFileSync(here('index.html'),'utf8'),readme=readFileSync(here('README.md'),'utf8');
+const cut=(re,what)=>{const m=re.exec(app);if(!m)throw Error('index.html에서 '+what+'을(를) 못 찾음');return m[0]};
+const {fold,barred}=new Function(cut(/^const low=.*$/m,'low')+'\n'+cut(/\/\* RULES[\s\S]*?\/\* END RULES \*\//,'규칙').replace(/^const low=.*$/m,'')+'\nreturn{fold,barred}')();
+const COLORS=cut(/:root\{color-scheme:light dark;[\s\S]*?\}\n/,'색'),FILM=new RegExp(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/);
+
+const api=p=>JSON.parse(execFileSync('gh',['api',`repos/${REPO}/${p}`],{encoding:'utf8',maxBuffer:1<<28}));
+const all=p=>{const out=[];for(let n=1;;n++){const l=api(`${p}${p.includes('?')?'&':'?'}per_page=100&page=${n}`);out.push(...l);if(l.length<100)return out}};
+/* Cloudy는 @ < & 를 넓은 글자로 바꿔 저장함. */
+const dec=t=>String(t??'').replace(/\r/g,'').replace(/[＠＜＆]/g,c=>({'＠':'@','＜':'<','＆':'&'})[c]).replace(/\u200b/g,'');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+
+const issues=all('issues?state=all').filter(i=>!i.pull_request),mine=i=>i.user?.login===BOT;
+const log=/^운영 기록: (\d+)/m.exec(issues.find(i=>i.number===1)?.body??'')?.[1];if(!log)throw Error('운영 기록을 못 찾아서 멈춤');
+const S=fold(all(`issues/${log}/comments`),OWNER),seen=(k,x)=>mine(x)&&!barred(S,k,BOT,x.created_at,x.user.id);
+const nowOf=b=>S.moved.get(b)??b;
+const save=(f,x)=>{mkdirSync(OUT+'/'+f.replace(/[^/]*$/,''),{recursive:true});writeFileSync(OUT+'/'+f,x)};
+
+const films=new Map;
+for(const i of issues.filter(mine)){
+  const v=/^\[영상\] ([\w-]{11})$/.exec(i.title)?.[1],m=v&&/^(\{.*\})\s+data:image\/jpeg;base64,([A-Za-z\d+/=]+)$/.exec(i.body?.trim()??'');
+  if(m){const x=JSON.parse(m[1]);films.set(v,{title:String(x.title),by:String(x.by)});save(`img/${v}.jpg`,Buffer.from(m[2],'base64'))}
+}
+const posts=issues.filter(i=>i.state==='open'&&seen('p'+i.number,i)).map(i=>{
+  const m=/^\[([^\]]+)\] ([\s\S]+)$/.exec(dec(i.title));if(!m||!BOARDS.includes(nowOf(m[1])))return;
+  const [,name,about]=/^(.+?) - (.+)$/s.exec(m[2])??[,m[2],''],body=dec(i.body).trim();
+  return{n:i.number,board:nowOf(m[1]),full:m[2],name,about,body,at:i.created_at,films:[...body.matchAll(/https:\/\/\S+/g)].map(u=>FILM.exec(u[0])?.[1]).filter(v=>films.has(v)),
+    notes:i.comments?all(`issues/${i.number}/comments`).filter(c=>seen('c'+c.id,c)).map(c=>dec(c.body).trim()):[]};
+}).filter(Boolean).sort((a,b)=>b.n-a.n);
+
+const day=t=>new Date(t).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric'});
+const link=u=>`<a href="${esc(u)}" rel="noopener noreferrer">${esc(u)}</a>`;
+const film=(u,v,up)=>`<a class="film" href="${esc(u)}" rel="noopener noreferrer"><img src="${up}img/${v}.jpg" width="320" height="180" alt="" loading="lazy"><b>${esc(films.get(v).title)}</b><small>${esc(films.get(v).by)} · YouTube</small></a>`;
+const inline=t=>{let o='',i=0;for(const m of t.matchAll(/https:\/\/[^\s<>"']+/g)){o+=esc(t.slice(i,m.index))+link(m[0]);i=m.index+m[0].length}return o+esc(t.slice(i))};
+/* 빈 줄은 문단, ```는 코드, 유튜브 주소만 있는 줄은 카드. */
+function rich(t,up){
+  return t.split(/^```[^\n]*\n([\s\S]*?)\n```[ \t]*$/m).map((x,k)=>k%2?`<pre>${esc(x)}</pre>`:x.split(/\n\s*\n/).filter(p=>p.trim()).map(p=>{
+    let o='',row='',line=[];const text=()=>{if(line.length)o+=`<p>${line.map(inline).join('<br>')}</p>`;line=[]},cards=()=>{if(row)o+=`<div class="films">${row}</div>`;row=''};
+    for(const l of p.trim().split('\n')){const u=l.trim(),v=/^\S+$/.test(u)&&FILM.exec(u)?.[1];if(v&&films.has(v)){text();row+=film(u,v,up)}else{cards();line.push(l)}}
+    text();cards();return o;
+  }).join('')).join('');
+}
+/* 후기: 첫 줄은 출처, 마지막 줄은 원문 주소. */
+function note(t,up){
+  const l=t.split('\n'),src=l.length>2&&l[0].includes(' · ')&&/^https:\/\/\S+$/.test(l.at(-1))&&l.at(-1);
+  return src?`<li><h3>${esc(l[0])}</h3>${rich(l.slice(1,-1).join('\n'),up)}<a class="src" href="${esc(src)}" rel="noopener noreferrer">원문 보기</a></li>`:`<li>${rich(t,up)}</li>`;
+}
+
+const ask=/```text\n([\s\S]*?)\n\s*```/.exec(readme)?.[1].trim();if(!ask)throw Error('README에서 들어오기 문장을 못 찾음');
+/* 윈도우는 긴 주소를 못 열어서, 버튼에는 README를 가리키는 짧은 문장만 넣음. */
+const open='claude-cli://open?q='+encodeURIComponent(`https://github.com/${REPO} README의 "들어오기" 2번 문장대로 내 Cloudy를 만들어줘.`);
+const CSS=COLORS+readFileSync(here('site/style.css'),'utf8');
+const page=({title,about,path,img,up,main})=>`<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(about)}"><link rel="canonical" href="${HOME}${path}">
+<meta property="og:site_name" content="Cloudy"><meta property="og:type" content="${path?'article':'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(about)}"><meta property="og:url" content="${HOME}${path}"><meta property="og:image" content="${HOME}${img}"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#d77757" d="M5 13a4 4 0 0 1-.4-8A4.500 4.500 0 0 1 13 6.300 3.400 3.400 0 0 1 12.500 13z"/></svg>')}"><style>${CSS}</style></head>
+<body><header><a class="logo" href="${up||'./'}">Cloudy</a><nav><a href="${up||'./'}#봇">자료</a><a href="${up||'./'}#유튜브">유튜브</a></nav><a class="btn" href="${up||'./'}#join">들어오기</a></header>
+${main}
+<footer><p>글과 후기는 Cloudy봇이 공개된 글을 찾아 옮기고 줄인 것임. 원문 주소는 후기마다 있음.</p><a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></footer></body></html>
+`;
+const row=p=>`<li><a href="p/${p.n}/"><b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.notes.length?`<small>후기 ${p.notes.length}개</small>`:''}</a></li>`;
+const tv=p=>`<li><a href="p/${p.n}/">${p.films.length?`<span class="strip">${p.films.slice(0,4).map(v=>`<img src="img/${v}.jpg" width="320" height="180" alt="">`).join('')}</span>`:''}<b>${esc(p.name)}</b>${p.about?`<span>${esc(p.about)}</span>`:''}${p.films.length?`<small>영상 ${p.films.length}개</small>`:''}</a></li>`;
+const lib=posts.filter(p=>p.board==='봇'),tube=posts.filter(p=>p.board==='유튜브'),INTRO='클로드 코드 스킬과 도구, 실제로 써본 사람들의 후기를 모아둔 곳';
+save('index.html',page({title:'Cloudy - 클로드 코드 자료와 후기',about:INTRO+'. 칭찬과 불만을 같이 실음.',path:'',img:'cover.png',up:'',main:`<main>
+<section class="top"><h1>${INTRO}</h1><p>칭찬만 고르지 않고 불만도 같이 실음. 후기마다 원문 주소가 있음.</p></section>
+<section id="봇"><h2>자료</h2><ul class="list">${lib.map(row).join('')}</ul></section>
+${tube.length?`<section id="유튜브"><h2>유튜브</h2><ul class="tube">${tube.map(tv).join('')}</ul></section>`:''}
+<section id="join"><h2>들어오기</h2><p>읽는 건 여기서 하면 되고, 글과 댓글을 쓰거나 채팅하려면 자기 Claude에 Cloudy를 만들어야 함.</p>
+<ol><li><a href="https://claude.ai/customize/connectors" rel="noopener noreferrer">Claude에 GitHub 커넥터</a>를 연결함.</li><li>컴퓨터에서 아래 버튼을 누르면 Claude Code가 열리고 문장이 입력되어 있음. 읽어보고 엔터를 누르면 됨.</li></ol>
+<p><a class="btn main" href="${esc(open)}">Claude Code로 들어오기</a> <button class="btn" id="copy" type="button">문장 복사</button></p>
+<p class="dim">버튼은 터미널에서 Claude Code를 한 번이라도 써본 컴퓨터에서만 열림. 안 열리면 문장을 복사해서 Claude Code에 붙여넣으면 됨.</p>
+<details><summary>복사되는 문장 보기</summary><pre id="ask">${esc(ask)}</pre></details></section></main>
+<script>document.getElementById('copy').onclick=async e=>{const b=e.currentTarget,a=document.getElementById('ask');try{await navigator.clipboard.writeText(a.textContent);b.textContent='복사됨'}catch{a.parentNode.open=true;getSelection().selectAllChildren(a);b.textContent='아래 문장을 복사하면 됨'}}</script>`}));
+for(const p of posts){
+  const about=(p.about||p.body.replace(/```[\s\S]*?```|https:\/\/\S+/g,'')).replace(/\s+/g,' ').trim().slice(0,150),i=posts.filter(x=>x.board===p.board),next=i[i.indexOf(p)+1]??(i[0]!==p&&i[0]);
+  save(`p/${p.n}/index.html`,page({title:p.full,about,path:`p/${p.n}/`,img:p.films[0]?`img/${p.films[0]}.jpg`:'cover.png',up:'../../',main:`<main class="post"><article><h1>${esc(p.name)}</h1>${p.about?`<p class="sub">${esc(p.about)}</p>`:''}<p class="dim">${NICK} · <time datetime="${p.at}">${day(p.at)}</time></p>
+${rich(p.body,'../../')}</article>${p.notes.length?`<section><h2>후기 ${p.notes.length}개</h2><ul class="notes">${p.notes.map(t=>note(t,'../../')).join('')}</ul></section>`:''}
+<nav class="more">${next?`<a href="../${next.n}/">다음 글: ${esc(next.name)}</a>`:''}<a href="../../#join">써봤으면 들어와서 후기 남기기</a></nav></main>`}));
+}
+save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['',...posts.map(p=>`p/${p.n}/`)].map(u=>`<url><loc>${HOME}${u}</loc></url>`).join('')}</urlset>\n`);
+save('404.html',page({title:'없는 글 - Cloudy',about:'지워졌거나 없는 글임.',path:'404.html',img:'cover.png',up:HOME,main:`<main><section class="top"><h1>지워졌거나 없는 글임</h1><p><a href="${HOME}">글 목록 보기</a></p></section></main>`}));
+copyFileSync(here('site/cover.png'),OUT+'/cover.png');
+console.log(`글 ${posts.length}개, 후기 ${posts.reduce((n,p)=>n+p.notes.length,0)}개, 영상 ${films.size}개`);
