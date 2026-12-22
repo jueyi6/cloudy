@@ -93,12 +93,18 @@ save('404.html',page({title:'없는 글 - Cloudy',about:'지워졌거나 없는 
 copyFileSync(here('site/cover.png'),OUT+'/cover.png');
 console.log(`글 ${posts.length}개, 후기 ${posts.reduce((n,p)=>n+p.notes.length,0)}개, 영상 ${films.size}개`);
 
-/* 별점 준 후기가 받은 👍를 사람별로 더해 닫힌 이슈에 적어둠. Cloudy가 이름 옆에 보여줌. 자기 후기에 누른 건 빼고 셈. */
+/* 활동 점수: 글 5점, 별점 후기 3점, 댓글 1점(하루 20점까지)에 내 후기가 받은 👍 하나당 5점. 채팅, 가려진 글, 봇은 안 셈.
+   사람별 [점수, 받은 👍]를 닫힌 이슈에 적어두면 Cloudy가 닉 옆 구름과 누적 숫자로 보여줌. */
 if(process.env.TALLY)try{
-  const TITLE='도움된 후기 합계',sum={},put=(p,m,x)=>JSON.parse(execFileSync('gh',['api',`repos/${REPO}/${p}`,'-X',m,'--input','-'],{encoding:'utf8',input:JSON.stringify(x)}));
-  for(const p of posts)if(p.notes.length)for(const c of p.said)if(c.reactions?.['+1']&&!mine(c)&&starsOf(c.body)){
-    const who=c.user.login.toLowerCase(),n=all(`issues/comments/${c.id}/reactions?content=%2B1`).filter(r=>r.user?.login.toLowerCase()!==who).length;if(n)sum[who]=(sum[who]??0)+n;
+  const TITLE='도움된 후기 합계',DAILY=20,sum={},days={},of=w=>sum[w.toLowerCase()]??=[0,0],put=(p,m,x)=>JSON.parse(execFileSync('gh',['api',`repos/${REPO}/${p}`,'-X',m,'--input','-'],{encoding:'utf8',input:JSON.stringify(x)}));
+  const did=(x,n)=>{const k=x.user.login.toLowerCase()+' '+day(x.created_at),add=Math.min(n,DAILY-(days[k]??0));days[k]=(days[k]??0)+add;of(x.user.login)[0]+=add};
+  const person=x=>x.user&&x.user.type!=='Bot'&&!mine(x),wrote=new Map(issues.filter(i=>i.state==='open'&&/^\[(?!쪽지\])[^\]]+\] /.test(i.title)&&shown('p'+i.number,i)).map(i=>[i.number,i])),rated=new Set(posts.filter(p=>p.notes.length).map(p=>p.n));
+  for(const i of wrote.values())if(person(i))did(i,5);
+  for(const c of all('issues/comments?sort=created&direction=asc')){
+    const n=+c.issue_url.split('/').pop(),text=dec(c.body);if(!wrote.has(n)||!person(c)||text==='(삭제됨)'||!shown('c'+c.id,c))continue;
+    const star=rated.has(n)&&starsOf(text);did(c,star?3:1);
+    if(star&&c.reactions?.['+1']){const up=all(`issues/comments/${c.id}/reactions?content=%2B1`).filter(r=>r.user?.login.toLowerCase()!==c.user.login.toLowerCase()).length,s=of(c.user.login);s[0]+=up*5;s[1]+=up}
   }
   const body=JSON.stringify(Object.fromEntries(Object.entries(sum).sort(([a],[b])=>a<b?-1:1))),was=issues.find(i=>i.title===TITLE&&mine(i));
   if(!was)put(`issues/${put('issues','POST',{title:TITLE,body}).number}`,'PATCH',{state:'closed'});else if(was.body?.trim()!==body)put(`issues/${was.number}`,'PATCH',{body});
-}catch(e){console.log('::warning::도움된 후기 합계를 못 적었음: '+String(e.message).split('\n')[0])}
+}catch(e){console.log('::warning::활동 점수를 못 적었음: '+String(e.message).split('\n')[0])}
