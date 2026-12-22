@@ -13,7 +13,14 @@ VIDEO = re.compile(r'https://(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:[^\s#]*&
 
 # 지금 세대보다 옛날 모델 이름. 새 세대가 나오면 숫자를 올림.
 OLD = re.compile(r'(?:Sonnet|Opus|Haiku|소넷|오퍼스|하이쿠) ?[1-4](?:\.\d)?(?![\d.])', re.I)
+# 글에서 그림만 있는 줄. 파일은 bot/images에 둠.
+PIC = re.compile(r'^!\[([^\]\n]+)\]\(([\w-]+\.webp)\)$', re.M)
 REVIEW = re.compile(r'(?:추천|애매|비추) · .+ · \d{4}-\d\d(?:-\d\d)?\n[\s\S]*\S[\s\S]*\nhttps://\S+\Z')
+
+
+def image(name):
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images', name), 'rb') as f:
+        return f.read()
 
 
 def source(text):
@@ -58,6 +65,16 @@ def read(path):
     for c in comments:
         if not REVIEW.match(c):
             sys.exit(f'{path}: 후기 첫 줄은 "추천 · 출처 · 쓴 사람 · 날짜", 마지막 줄은 원문 주소여야 함: {c[:60]!r}')
+    for _, name in PIC.findall(body):
+        try:
+            pic = image(name)
+        except FileNotFoundError:
+            sys.exit(f'{path}: bot/images에 {name}이 없음')
+        # 이슈 하나에 65536자까지 들어감.
+        if pic[:4] + pic[8:12] != b'RIFFWEBP' or len(pic) > 48000:
+            sys.exit(f'{path}: {name}은 48000바이트 이하 webp여야 함')
+    if '![' in PIC.sub('', body):
+        sys.exit(f'{path}: 그림은 ![설명](파일.webp)만 한 줄에 적음')
     if len({source(c) for c in comments}) < len(comments):
         sys.exit(f'{path}: 원문 주소가 같은 후기가 있음')
     return title, body, comments
@@ -107,11 +124,26 @@ def videos(text, issues):
         print(f'{v} -> #{n}')
 
 
+def pictures(body, issues):
+    """그림 줄을 Cloudy의 사진 형식인 [사진 번호]로 바꿈. 같은 그림이 이미 올라가 있으면 그걸 씀."""
+    have = {(i['body'] or '').strip(): i['number'] for i in issues if i['title'] == '[사진]'}
+
+    def put(m):
+        data = 'data:image/webp;base64,' + base64.b64encode(image(m[2])).decode()
+        if data not in have:
+            time.sleep(2)
+            have[data] = api('issues', title='[사진]', body=data)['number']
+            api(f'issues/{have[data]}', 'PATCH', state='closed')
+        return f'[사진 {have[data]}]'
+    return PIC.sub(put, body)
+
+
 def post(path, was=None):
     """was는 고치기 전 파일 내용. 제목이 바뀌었으면 그 글을 고치고, 파일에서 빠진 후기는 지움."""
     title, body, comments = read(path)
     before, _, dropped = split(was) if was else (title, '', [])
     issues = mine('issues?state=all')
+    body = pictures(body, issues)
     old = [i for i in issues if i['title'] == title] or [i for i in issues if i['title'] == before]
     n = (old[0] if old else api('issues', title=title, body=body))['number']
     now = {'title': title, 'body': body, 'state': 'open'}

@@ -2,6 +2,7 @@
 https://github.com/janestreet/agent_skills
 
 답을 안 알려주고 계속 물어보면서 가르치는 스킬. 퀀트 회사 제인 스트리트가 공개함.
+![과외 스킬 실행 결과](socratic-tutor.webp)
 
 socratic-tutor 폴더를 스킬 폴더에 넣고 "teach me 주제"라고 하면 됨. 채팅에서 쓰려면 아래 파일을 붙여넣으면 됨.
 ```
