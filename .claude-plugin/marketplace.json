@@ -1,0 +1,1 @@
+{ "name": "cloudy", "owner": { "name": "jueyi6" }, "plugins": [{ "name": "cloudy-inbox", "source": "./cloudy-inbox", "description": "Puts posts sent from Cloudy into the prompt box of the session picked there" }] }
