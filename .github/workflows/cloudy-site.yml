@@ -3,7 +3,7 @@ name: 공개 페이지
 on:
   push:
     branches: [main]
-    paths: ['site/**', index.html, README.md, .github/workflows/cloudy-site.yml]
+    paths: ['site/**', 'bot/papers/**', index.html, README.md, .github/workflows/cloudy-site.yml]
   # 봇이 올린 글은 issues 신호를 안 보내서, 봇 작업이 끝날 때 다시 만듦.
   workflow_run: { workflows: [Cloudy봇, 봇 이름으로 올리기], types: [completed] }
   issues: { types: [edited, closed, reopened, deleted] }
