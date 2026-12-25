@@ -270,7 +270,8 @@ export const register: Register = (on) => {
         if (!k.startsWith(`in:${me}:`)) continue
         const m = (await $.store.get(k)) as { text: string; at: number } | undefined
         const ok = `ok:${k.slice(`in:${me}:`.length)}`
-        if (!m || now - m.at > KEEP) {
+        // Past this the app has told the person it did not go in, so it must not turn up later.
+        if (!m || now - m.at > ((await $.store.get(ok)) ? KEEP : FRESH)) {
           await $.store.delete(k)
           continue
         }
@@ -298,10 +299,12 @@ export const register: Register = (on) => {
 
     const lead = async (now: number) => {
       const held = await $.store.get('lead', { isVersioned: true })
-      const l = held.value as { id: string; at: number } | undefined
-      if (l && l.id !== me && now - l.at < LEASE) return false
-      if (l?.id === me && now - l.at < LEASE / 3) return true
-      return (await $.store.set('lead', { id: me, at: now }, { ifVersion: held.version })).isSet
+      const l = held.value as { id: string; at: number; v?: number } | undefined
+      // A session still on an older version does not know the newer posts, so it gives way.
+      const v = ready ? CAN : 0
+      if (l && l.id !== me && now - l.at < LEASE && (l.v ?? 0) >= v) return false
+      if (l?.id === me && (l.v ?? 0) === v && now - l.at < LEASE / 3) return true
+      return (await $.store.set('lead', { id: me, at: now, v }, { ifVersion: held.version })).isSet
     }
 
     const call = async (tool: string, args: Record<string, unknown>) => {

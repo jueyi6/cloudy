@@ -93,10 +93,11 @@ dialog{border:1px solid var(--permission);border-radius:8px;background:var(--bg)
 .post.person{grid-template-columns:minmax(0,1fr) 60px;min-height:48px}.person b{font-size:15px}.person.hot b{font-weight:700}.shut{color:var(--inactive)}
 .alert{border:1px solid var(--warning);border-radius:8px;padding:10px 14px;margin:14px 20px;display:flex;flex-wrap:wrap;gap:8px}.adm .alert{margin:14px 0}.alert p{width:100%}
 @media(max-width:1020px){body{grid-template-columns:minmax(0,1fr) 300px}}
-@media(max-width:600px){.post:not(.person){grid-template-columns:minmax(0,1fr) 72px 40px;gap:10px}.post:not(.person) small:first-of-type{display:none}.tabs{flex-wrap:wrap}.tabs input{flex:1 1 120px}}
+#rows{container-type:inline-size}@container(max-width:600px){.post:not(.person){grid-template-columns:minmax(0,1fr) 72px 40px;gap:10px}.post:not(.person) small:first-of-type{display:none}}
+@media(max-width:600px){.tabs{flex-wrap:wrap}.tabs input{flex:1 1 120px}}
 @media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 48px}#mid,#chat{display:none;height:auto;min-height:0;border:0}#head h1,#dmb{display:none}#head{padding-left:10px}#alarm{line-height:20px;min-height:36px;text-align:right}body[data-pane=mid] #mid,body[data-pane=chat] #chat{display:grid}#dock{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--rule)}#dock button{text-align:center;color:var(--inactive)}#dock button[aria-current=true]{color:var(--permission)}.stop,.line,.act,.btn,.vote button{min-height:44px}.post{min-height:46px}#warn{bottom:118px}}
 </style></head><body data-pane="mid">
-<main id="mid"><header id="head"><h1>Cloudy</h1><nav id="stops" aria-label="게시판"></nav><button class="line" id="dmb" type="button">쪽지</button><button class="line" id="more" type="button" popovertarget="menu">메뉴</button></header><div id="menu" popover><button class="line" id="pop" type="button" hidden></button><button class="line" id="top" type="button" hidden></button><button class="line" id="stay" type="button" hidden></button><button class="line" id="bell" type="button" hidden></button><button class="line" id="mine" type="button">내 설정</button><button class="line" id="office" type="button" hidden>운영실</button><button class="line" id="newer" type="button" hidden>새 버전으로 업데이트</button><button class="line" id="invite" type="button">들어오는 방법</button></div><header id="band"><div id="trail"><button class="line" id="back" type="button" aria-label="뒤로" title="뒤로" disabled>←</button><button class="line" id="next" type="button" aria-label="앞으로" title="앞으로" disabled>→</button></div><div><h2 id="bt"></h2><p id="bd"></p></div><button class="line me" id="alarm" type="button" hidden></button><button class="btn" id="write" type="button">글쓰기</button></header><div id="bars"><button class="bar1" id="nbar" type="button" hidden></button><button class="bar1" id="dbar" type="button" hidden></button></div><div id="view"></div></main>
+<main id="mid"><header id="head"><h1>Cloudy</h1><nav id="stops" aria-label="게시판"></nav><button class="line" id="dmb" type="button">쪽지</button><button class="line" id="more" type="button" popovertarget="menu">메뉴</button></header><div id="menu" popover><button class="line" id="pop" type="button" hidden></button><button class="line" id="top" type="button" hidden></button><button class="line" id="stay" type="button" hidden></button><button class="line" id="bell" type="button" hidden></button><button class="line" id="mine" type="button">내 설정</button><button class="line" id="office" type="button" hidden>운영실</button><button class="line" id="newer" type="button" hidden>새 버전으로 업데이트</button><button class="line" id="invite" type="button">들어오는 방법</button></div><header id="band"><div id="trail"><button class="line" id="back" type="button" aria-label="뒤로" title="뒤로" disabled>←</button><button class="line" id="next" type="button" aria-label="앞으로" title="앞으로" disabled>→</button></div><div><h2 id="bt"></h2><p id="bd"></p></div><button class="line me" id="busy" type="button" hidden></button><button class="line me" id="alarm" type="button" hidden></button><button class="btn" id="write" type="button">글쓰기</button></header><div id="bars"><button class="bar1" id="nbar" type="button" hidden></button><button class="bar1" id="dbar" type="button" hidden></button></div><div id="view"></div></main>
 <section id="chat" aria-label="실시간 채팅"><header><div id="rooms" role="group" aria-label="채팅 채널"></div><button class="line" id="on" type="button" hidden></button></header><div id="talk" tabindex="0" aria-label="채팅 메시지"></div>
 <button class="btn" id="jump" type="button" hidden></button><form id="cf"><div class="re" id="re" hidden></div><div id="ac"></div><div class="cw"><textarea id="msg" maxlength="1000" aria-label="채팅 입력"></textarea><button class="btn">전송</button></div><span id="state" role="status"></span></form></section>
 <nav id="dock" aria-label="화면"><button type="button" data-p="mid">게시판</button><button type="button" data-p="dm">쪽지</button><button type="button" data-p="chat">채팅</button></nav>
@@ -178,7 +179,7 @@ function fold(list,owner){
     if(nk){
       const v=nk[1]?.normalize('NFC'),key=low(v),k=skel(v);
       if(v&&key!==by&&(!NICK.test(v)||(s.taken.get(key)??by)!==by||key===owner||met.has(key)||[s.ids,s.ops,s.keys,s.nicks,s.bans].some(x=>x.has(key))||
-        !boss&&(!k||TITLE.test(k)||[owner,...s.ops].some(w=>w!==by&&(skel(w)===k||s.nicks.has(w)&&skel(s.nicks.get(w))===k)))))continue;
+        !boss&&(!k||TITLE.test(k)||[owner,'github-actions[bot]',...s.ops].some(w=>w!==by&&(skel(w)===k||s.nicks.has(w)&&skel(s.nicks.get(w))===k)))))continue;
       unname(by);if(v){s.nicks.set(by,v);s.taken.set(key,by)}continue;
     }
     const kk=/^\/key(?: (only|off))?(?: (B[\w-]{86}))?\s*$/.exec(m.body);
@@ -200,7 +201,7 @@ function fold(list,owner){
       if(!LOGIN.test(who)||above||firm||!(a[1]==='forever'||Date.parse(a[1])))continue;
       const id=/^#\d{1,15}$/.test(a[3]??'')?+a[3].slice(1):0;
       if(id&&!boss&&[...s.ops].some(o=>s.ids.get(o)===id))continue;if(was?.id)s.out.delete(was.id);
-      s.bans.set(who,{from:now,to:a[1]==='forever'?Infinity:Date.parse(a[1]),all:a[2]==='all',why:a.slice(id?4:3).join(' ').slice(0,300),by:m.user.login,name:a[0],...(id&&{id}),...(boss&&{boss:1})});if(id)s.out.set(id,who);
+      s.bans.set(who,{from:was&&now<was.to?was.from:now,to:a[1]==='forever'?Infinity:Date.parse(a[1]),all:a[2]==='all',why:a.slice(id?4:3).join(' ').slice(0,300),by:m.user.login,name:a[0],...(id&&{id}),...(boss&&{boss:1})});if(id)s.out.set(id,who);
     }
     else if(c==='unnick'){if(!who||above)continue;unname(who)}
     else if(c==='unban'){if(firm)continue;if(was?.id)s.out.delete(was.id);s.bans.delete(who)}
@@ -245,7 +246,8 @@ const BOT='github-actions[bot]',uids=new Map,meet=u=>{if(u?.login==='github-acti
 const mute=new Set(store.get('mute',[])),read=new Set(store.get('read',[]));
 const boss=()=>!!me&&low(me.login)===low(ROOM.owner),mod=()=>boss()||(!!me&&S.ops.has(low(me.login)));
 const rank=l=>low(l)===low(ROOM.owner)?'방장':S.ops.has(low(l))?'운영':'';
-const nick=l=>S.nicks.get(low(l))??l,full=l=>nick(l)===l?l:`${nick(l)} (${l})`;
+/* A nickname that is someone else's GitHub name is not shown. */
+const nick=l=>{const v=S.nicks.get(low(l));return v&&(low(v)===low(l)||!uids.has(low(v)))?v:l},full=l=>nick(l)===l?l:`${nick(l)} (${l})`;
 const nowOf=n=>S.moved.get(n)??n;
 const boards=()=>{const m=new Map(ROOM.boards.flatMap(([n,d])=>!S.cut.has(n)?[[n,d]]:S.boards.has(nowOf(n))?[[nowOf(n),d]]:[]));for(const [n,d] of S.boards)m.set(n,d);return m};
 const rooms=()=>{const m=new Map(ROOM.rooms);for(const n of S.shut)m.delete(n);for(const [n,d] of S.rooms)m.set(n,d);return m};
@@ -327,7 +329,9 @@ function relink(f){
   const c=[f.n];while(S.nexts.has(c.at(-1)))c.push(S.nexts.get(c.at(-1)));
   if(c.some((n,i)=>f.segs[i]!=null&&f.segs[i]!==n)){f.pages.clear();f.last=0;f.segs=c}else if(c.length>f.segs.length)f.segs=c;
 }
-async function pull(f){
+/* One read of a feed at a time, so a slow old answer never covers a newer one. */
+const inTurn=(f,go)=>f.turn=(f.turn??Promise.resolve()).catch(()=>{}).then(go),pull=f=>inTurn(f,()=>pull1(f));
+async function pull1(f){
   relink(f);const K=f.segs.length-1,head=K*1000;
   if(!f.last||f.last<head){
     const i=toIssue(await call('issue_read',{method:'get',...at(end(f))})),last=Math.max(1,Math.ceil((i.comments??0)/PER));if(last>2)f.pages.clear();
@@ -339,7 +343,7 @@ async function pull(f){
     // Edits, reactions and late messages on the page before show up a little later.
     if((got.length<had||++f.tick%10===0)&&f.last>1){const b=await before(f,f.last);f.pages.set(b,await pg(f,b))}
     if(!got.length&&f.last%1000>1)f.last--;
-    for(let k=0;got.length>=PER;k++){if(k===4){f.pages.clear();f.last=0;return pull(f)}f.last++;got=await pg(f,f.last);f.pages.set(f.last,got)}
+    for(let k=0;got.length>=PER;k++){if(k===4){f.pages.clear();f.last=0;return pull1(f)}f.last++;got=await pg(f,f.last);f.pages.set(f.last,got)}
   }
   const used=new Set,all=items(f);
   f.pend=f.pend.filter(p=>{const x=all.find(m=>p.id?String(m.id)===p.id:!used.has(m.id)&&m.id>p.after&&m.user?.login===me?.login&&flat(m.body)===flat(p.body));if(x)used.add(x.id);return !x});
@@ -348,7 +352,7 @@ const flat=t=>t.replace(/\s+/g,' ').trim();
 /* Anyone can type a quote. One that names the owner or a moderator keeps the name only when they said it here. */
 const quoted=(f,m)=>{const b=split(m.body);return !b.q||!rank(b.to)||items(f).some(x=>x.id<m.id&&low(x.user?.login)===low(b.to)&&bare(split(x.body).t).slice(0,60)===bare(b.q))};
 const keyOf=(f,id)=>[...f.pages].find(([,l])=>l.some(m=>m.id===id))?.[0]??f.last,issueOf=(f,id)=>f.segs[keyOf(f,id)/1000|0]??f.n;
-const fresh=async(f,id)=>{const p=keyOf(f,id);f.pages.set(p,await pg(f,p))};
+const fresh=(f,id)=>inTurn(f,async()=>{const p=keyOf(f,id);f.pages.set(p,await pg(f,p))});
 const older=async f=>{const p=await before(f,first(f));if(p)f.pages.set(p,await pg(f,p))};
 function hush(){
   if(store.get('hush',false))return;store.set('hush',true);
@@ -357,8 +361,8 @@ function hush(){
 }
 async function deliver(f,p,draw){
   p.err='';p.ok=false;p.t0=Date.now();draw();
-  try{p.id=madeId(await call('add_issue_comment',{...at((relink(f),end(f))),body:p.body}),/issuecomment-(\d+)/);p.ok=true;p.done?.();took('send',p.t0);draw();lastLive=Date.now();hush();await pull(f);await f.open?.()}
-  catch(e){try{await pull(f)}catch{}if(f.pend.includes(p))p.err=why(e)}
+  try{p.id=madeId(await call('add_issue_comment',{...at((relink(f),end(f))),body:p.body}),/issuecomment-(\d+)/);p.ok=true;p.done?.();p.clear?.();took('send',p.t0);draw();lastLive=Date.now();hush();await pull(f);await f.open?.()}
+  catch(e){try{await pull(f)}catch{}if(!p.ok&&f.pend.includes(p))p.err=why(e)}
   draw();
 }
 const feeds=new Map,roomFeed=n=>{if(!feeds.has(n))feeds.set(n,feed(n));return feeds.get(n)},log=feed(0,true);let chat=roomFeed(ROOM.rooms[0][0]),post=null;
@@ -395,7 +399,7 @@ async function run(k){
   const j=jobs[k];if(!mcp||!me)return;clearTimeout(j.t);if(j.busy){j.again=true;return}
   j.busy=true;let wait=j.ms();
   try{await j.f();fails=0;j.err=null;if(k==='chat'&&chat.last)$('state').textContent=''}
-  catch(e){fails++;j.err=e;if(k==='chat')$('state').textContent=WHY[e.code]??'다시 연결하는 중';if(k==='list'&&!list.ok||k==='log'&&!ready)drawView();wait=Math.max(e.retryAfterMs??0,Math.min(60000,wait*2**Math.min(fails,4)))}
+  catch(e){fails++;j.err=e;if(k==='chat')$('state').textContent=WHY[e.code]??'다시 연결하는 중';if(k==='list'&&!list.ok||k==='log'&&!ready)drawView();if(k==='post'&&view.k==='post'&&post&&!post.last)$('view').replaceChildren(note(why(e),btn('btn','다시 시도',()=>open(post.n))));if(k==='dm')drawDm();wait=Math.max(e.retryAfterMs??0,Math.min(60000,wait*2**Math.min(fails,4)))}
   j.busy=false;if(j.again){j.again=false;wait=0}
   if(document.hidden)wait=Math.max(wait,30000);
   j.t=setTimeout(run,wait,k);
@@ -457,7 +461,7 @@ async function roll(){
 /* Near a move, look where the log is before writing to it. */
 const toLog=async body=>{if(total(log)>FULL-100)await point();await call('add_issue_comment',{...at(log.n),body})};
 let logOff=false;
-job('post',async()=>{const p=post;if(!p||view.k!=='post')return;await pull(p);if(p.t0){took('post',p.t0);p.t0=0}if(p===post)drawPost()},()=>60000);
+job('post',async()=>{const p=post;if(!p||view.k!=='post')return;await pull(p);if(p.t0){took('post',p.t0);p.t0=0}if(p===post)drawPost()},()=>post&&!post.last?3000:60000);
 
 const when=t=>{const d=new Date(t),n=new Date;return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):d.toLocaleDateString('ko-KR',{month:'2-digit',day:'2-digit'}).replace(/\s/g,'').replace(/\.$/,'')};
 const PIC=/\[사진 (\d+)\]/g,bare=t=>t.replace(PIC,'(사진)').replace(/\s+/g,' ').trim();
@@ -467,6 +471,8 @@ function rich(t,most=LONGEST,films=true){
   const p=t.split(/^[ \t]*```[^\n`]*\n([\s\S]*?)(?:\n[ \t]*```[ \t]*$|(?![\s\S]))/m);if(p.length===1)return rich1(t,films);
   const d=h('div',{className:'txt'});p.forEach((x,i)=>{if(i%2){const c=h('pre',{},x);d.append(h('div',{className:'code'},c,btn('line','복사',e=>copy(x,e.currentTarget))))}else{x=inner(x,i,i<p.length-1);if(x)d.append(...rich1(x,films).childNodes)}});return d;
 }
+/* 주소 뒤에 붙여 쓴 조사와 문장부호는 주소가 아님: https://a.b/c에서, (https://a.b/c). */
+const nip=u=>{for(;;){let v=u.replace(/(?<=[A-Za-z\d)])[가-힣]+$|[.,!?;:…”’」]+$/,'');if(v.endsWith(')')&&!v.includes('('))v=v.slice(0,-1);if(v===u)return u;u=v}};
 function rich1(t,films){
   const d=h('div',{className:'txt'});let i=0,shots=0,reels=0;
   for(const m of t.matchAll(/https:\/\/[^\s<>"']+|\[사진 (\d+)\]\n?|@[A-Za-z\d][A-Za-z\d-]{0,38}|@[^\s@]+/g)){
@@ -475,7 +481,7 @@ function rich1(t,films){
       const a=m[0].slice(1),mine=me&&nick(me.login);
       if(me&&low(a)===low(me.login))d.append(h('span',{className:'me'},'@'+mine));else if(me&&a.startsWith(mine))d.append(h('span',{className:'me'},'@'+mine),a.slice(mine.length));else d.append('@'+nick(a));
     }
-    else{const a=h('a',{href:m[0],target:'_blank',rel:'noopener noreferrer'},m[0]),v=films&&FILM.exec(m[0])?.[1];d.append(a);if(v&&++reels<=4)film(a,v)}
+    else{const u=nip(m[0]),a=h('a',{href:u,target:'_blank',rel:'noopener noreferrer'},u),v=films&&FILM.exec(u)?.[1];i=m.index+u.length;d.append(a);if(v&&++reels<=4)film(a,v)}
   }
   d.append(t.slice(i));return d;
 }
@@ -626,14 +632,14 @@ const met=store.get('met',[]);const hue=w=>{const k=low(w);let n=met.indexOf(k);
 const LATELY=3600000;let near=[],onAt=0;
 job('on',async()=>{
   if(!boss()||document.hidden)return;
-  try{
+  {
     const since=Date.now()-LATELY,fresh3=x=>Date.parse(x.created_at)>since,at1=new Map,saw=(x,k)=>{const w=x.user?.login,t=Date.parse(x.created_at);if(w&&w!==BOT&&low(w)!==low(me.login)&&fresh3(x)&&t>(at1.get(low(w))?.t??0))at1.set(low(w),{w,t,k})};
     const l=toList(await call('list_issues',{...at(),state:'OPEN',orderBy:'UPDATED_AT',direction:'DESC',perPage:50,fields:['number','title','user','comments','created_at','updated_at']})).issues.filter(i=>Date.parse(i.updated_at)>since&&i.number!==log.n&&!/^\[쪽지\]/.test(i.title));
-    for(const i of l){const p=/^\[/.test(i.title);if(p)saw(i,'글');if(i.comments)for(const m of await page(i.number,Math.ceil(i.comments/PER)))saw(m,p?'댓글':'채팅')}
+    for(const i of l){const p=/^\[/.test(i.title);if(p)saw(i,'글');for(let k=Math.ceil(i.comments/PER);k>0;k--){const c=await page(i.number,k);for(const m of c)saw(m,p?'댓글':'채팅');if(!c.length||!fresh3(c[0]))break}}
     near=[...at1.values()].sort((a,b)=>b.t-a.t);onAt=Date.now();
-  }catch{}
+  }
   $('on').hidden=!onAt;$('on').textContent=`활동 ${near.length}명`;
-},()=>BEAT);
+},()=>boss()&&!onAt?10000:BEAT);
 const BEAT=120000;
 $('on').onclick=()=>show(h('h3',{},'최근 1시간에 활동한 사람'),h('p',{},near.length?'채팅, 글, 댓글을 쓴 사람만 나옴. 이 목록은 나만 봄.':'아직 없음. 채팅, 글, 댓글을 쓴 사람만 나오고, 이 목록은 나만 봄.'),...near.map(x=>{const n=Math.floor((Date.now()-x.t)/60000);return h('div',{className:'re'},h('span',{},name1(x.w),cloud(x.w)),h('small',{},`${x.k} · ${n<1?'방금':n+'분 전'}`))}),btn('line','닫기',shut));
 /* A name opens who it is. The GitHub account is shown because it is public anyway; hiding it here would only look private. */
@@ -656,7 +662,7 @@ function say(f,m,prev){
     h('div',{className:'rx'},...Object.keys(EMO).filter(k=>m.reactions?.[k]&&!(st&&k==='+1')).map(k=>btn('',EMO[k]+' '+m.reactions[k],()=>react(f,m.id,k)))));
 }
 const ghosts=(f,draw,prev)=>f.pend.map((p,i)=>{const b=f.dm?{t:talkText(p.show)}:split(p.body),w=me?.login??'',same=!b.q&&(i&&prev!==undefined||follows(prev,w,p.t0)),x=rich(b.t);if(!p.err&&!p.ok)x.append(' ',wait('보내는 중','send',p.t0));
-  return h('div',{className:'say'+(same?' same':'')+(p.err?' pend':''),style:hue(w)},!same&&head(w),b.q&&h('div',{className:'q',style:hue(b.to)},h('b',{},nick(b.to)),bare(b.q)),x,p.err&&h('div',{className:'err'},p.err,btn('','다시 보내기',()=>f.dm?dmSend(f,p):deliver(f,p,draw)),btn('','지우기',()=>{f.pend=f.pend.filter(x=>x!==p);draw()})))});
+  return h('div',{className:'say'+(same?' same':'')+(p.err?' pend':''),style:hue(w)},!same&&head(w),b.q&&h('div',{className:'q',style:hue(b.to)},h('b',{},nick(b.to)),bare(b.q)),x,p.err&&h('div',{className:'err'},p.err,btn('','다시 보내기',()=>f.dm?dmSend(f,p):deliver(f,p,draw)),btn('','지우기',()=>{p.clear?.();f.pend=f.pend.filter(x=>x!==p);draw()})))});
 const same=(k,v)=>{v=JSON.stringify(v);if(sigs[k]===v)return true;sigs[k]=v;return false};
 const mark=f=>[f.n,first(f),seen(f).map(m=>[m.id,m.updated_at,m.reactions]),f.pend,[...S.nicks],me?.login];
 /* Messages that did not change keep their element, so selections, focus and pictures survive a poll. */
@@ -691,7 +697,7 @@ let tall='';new ResizeObserver(()=>{if(stuck)toEnd()}).observe($('talk'));
 $('talk').onscroll=()=>{const L=$('talk'),t=L.scrollHeight+' '+L.clientHeight;if(stuck&&t!==tall){tall=t;return toEnd()}stuck=L.scrollHeight-L.scrollTop-L.clientHeight<90;if(stuck&&!$('jump').hidden)sawChat();if(L.scrollTop<60&&chat.last&&first(chat)>1&&L.scrollHeight>L.clientHeight)chat.els.get('old')?.e.click()};
 $('jump').onclick=()=>{toEnd();stuck=true;sawChat()};
 function drawRooms(){
-  const r=rooms();if(!r.has(chat.n)&&r.size)return enter1([...r.keys()][0]);
+  const r=rooms();if(ready&&!r.has(chat.n)&&r.size)return enter1([...r.keys()][0]);
   const l=[...r].map(([n,t])=>{const c=roomCount(n);if(c!=null&&store.get('room'+n,null)===null)store.set('room'+n,c);return[n,t,n!==chat.n&&c>store.get('room'+n,0)]});if(same('rooms',[l,chat.n]))return;
   $('rooms').replaceChildren(...l.map(([n,t,x])=>btn(x?'new':'','#'+t,()=>enter1(n),{'aria-current':String(n===chat.n),...(x&&{'aria-label':t+', 새 글 있음'})})));
 }
@@ -731,15 +737,15 @@ function drawView(){
     if(!list.ok||!ready){const e=jobs.list.err??(ready?null:jobs.log.err);if(e||start.err)list.t0=0;V.replaceChildren(note(!start.done?wait('연결 중','boot',list.t0||=Date.now()):!mcp?'참여하려면 "들어오는 방법"의 문장으로 내 계정에 만들면 됨.':start.err?why(start.err):e?(!ready&&!jobs.list.err?'차단과 삭제 기록을 아직 못 읽어서 글을 보여주지 않는 중. ':'')+why(e):wait('글 불러오는 중','boot',list.t0||=Date.now()),(e||start.err)&&btn('btn','다시 시도',()=>{if(!me)return hello();if(!ready)run('log');run('list')})));sigs.view=0;return}
     if(list.t0){took('boot',list.t0);list.t0=0}
     if(!V.querySelector('#rows')){
-      const t=(k,s)=>btn('',s,()=>{tab=k;if(k==='best')run('tops');drawView()},{'data-t':k}),q=h('input',{id:'q',type:'search',maxLength:60,placeholder:'찾기',value:find,oninput:e=>{find=e.target.value.trim();hits=new Set;drawView();clearTimeout(search.t);search.t=setTimeout(()=>search().catch(x=>warn(why(x))),700)}});q.setAttribute('aria-label','글 찾기, @닉네임으로 쓴 사람 찾기');
+      const t=(k,s)=>btn('',s,()=>{tab=k;if(k==='best')run('tops');drawView()},{'data-t':k}),q=h('input',{id:'q',type:'search',maxLength:60,placeholder:'찾기',value:find,oninput:e=>{find=e.target.value.trim();hits=new Set;search.on=!!find&&!!mcp;drawView();clearTimeout(search.t);search.t=setTimeout(()=>{const q=find;search().catch(x=>warn(why(x))).finally(()=>{if(q===find){search.on=false;drawView()}})},700)}});q.setAttribute('aria-label','글 찾기, @닉네임으로 쓴 사람 찾기');
       V.replaceChildren(h('div',{className:'tabs'},t('all','전체글'),t('best','개념글'),t('help','도움 요청'),q),h('div',{id:'rows'}));sigs.view=0;
     }
     V.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===tab)));
     const r=rows().filter(p=>(board===ALL||p.board===board)&&matches(p)&&(tab==='all'||(tab==='help'?helpOf(p.name)[0]==='도움':isBest(p.number)))),up=find?[]:r.filter(p=>S.pin.has('p'+p.number)),o=[...up,...r.filter(p=>!up.includes(p))];
-    if(same('view',[board,tab,find,o.map(p=>[p.number,p.title,p.board,p.comments,read.has(p.number),tops.get(p.number)?.up,nick(p.user?.login),grown(p.user?.login)]),up.length,list.more,new Date().toDateString()]))return;
+    if(same('view',[board,tab,find,!!search.on,o.map(p=>[p.number,p.title,p.board,p.comments,read.has(p.number),tops.get(p.number)?.up,nick(p.user?.login),grown(p.user?.login)]),up.length,list.more,new Date().toDateString()]))return;
     const top=V.scrollTop;
     $('rows').replaceChildren(...o.map(p=>h('button',{type:'button',className:'post'+(read.has(p.number)?' read':''),onclick:()=>open(p.number)},h('span',{className:'t'},S.pin.has('p'+p.number)&&h('span',{className:'plate pin'},'공지'),board===ALL&&h('span',{className:'plate'},p.board),helpTag(helpOf(p.name)[0]),h('b',{},helpOf(p.name)[1]),p.comments?h('i',{},p.comments):null),h('small',{},tops.get(p.number)?.up?'추천 '+tops.get(p.number).up:''),h('small',{},real(p.user?.login)?h('span',{className:'nk',onclick:e=>{e.stopPropagation();profile(p.user.login)}},nick(p.user.login)):nick(p.user?.login),cloud(p.user?.login)),h('time',{},when(p.created_at)))),
-      !o.length&&note(find?'찾은 글이 없음.':tab==='best'?`아직 개념글이 없음. 추천이 비추보다 ${ROOM.best}개 많거나 운영진이 고르면 올라옴.`:tab==='help'?'지금 도움을 기다리는 글이 없음.':'글이 없음.')||'',
+      !o.length&&note(find&&search.on?'찾는 중':find?'찾은 글이 없음.':tab==='best'?`아직 개념글이 없음. 추천이 비추보다 ${ROOM.best}개 많거나 운영진이 고르면 올라옴.`:tab==='help'?'지금 도움을 기다리는 글이 없음.':'글이 없음.')||'',
       list.more?btn('line','지난 글 더 보기',async e=>{e.target.disabled=true;try{await pullList(true)}catch(x){warn(why(x))}sigs.view=0;drawView()},{style:'margin:14px 20px'}):'');
     V.scrollTop=top;
   }else if(view.k==='write'){if(!$('wt'))drawWrite()}
@@ -759,11 +765,11 @@ function drawPost(){
     const vote=(k,t)=>h('button',{type:'button',id:'v'+k,onclick:async e=>{e.currentTarget.disabled=true;try{await call('add_issue_comment',{...at(i.number),reaction:k});f.issue=toIssue(await call('issue_read',{method:'get',...at(i.number)}));drawPost()}catch(x){warn(why(x))}}},t);
     V.replaceChildren(h('article',{'data-n':String(i.number),'data-v':tag+i.title+i.body},btn('line','← 목록',()=>go({k:'list'}),{style:'padding:0;margin-top:-12px'}),h('h3',{},helpTag(helpOf(m[2])[0]),helpOf(m[2])[1]),h('div',{className:'meta'},h('span',{className:'plate'},m[1]),h('span',{className:'who',id:'pw'}),h('time',{},new Date(i.created_at).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})),btn('line','글 메뉴',()=>menu({key,n:i.number,who:w,text:m[2],raw:i.body??'',url:i.html_url,board:m[1]}))),rv&&h('div',{className:'sum',id:'sum'}),
       ...(rv?reviewBody(i.body??'',w):postBody(i.body??'',w)),h('div',{className:'vote'},vote('+1','추천'),vote('-1','비추'),h('span',{id:'help'})),h('div',{id:'askat'}),h('h4',{id:'cc'}),h('div',{id:'cl'}),
-      h('div',{className:'re',id:'pre',hidden:true}),rv&&pick,h('form',{className:'cw',onsubmit:e=>{e.preventDefault();if(send(f,(stars?'★'.repeat(stars)+'☆'.repeat(5-stars)+'\n':'')+ta.value,drawPost,quote(f))){stars=0;paint();ta.value='';store.set('cm'+i.number,'');reply=null;drawReply()}}},...camera(ta),ta,h('button',{className:'btn'},'등록'),boss()&&h('button',{type:'button',className:'btn',title:'Cloudy봇 이름으로 등록',onclick:async e=>{
+      h('div',{className:'re',id:'pre',hidden:true}),rv&&pick,h('form',{className:'cw',onsubmit:e=>{e.preventDefault();if(send(f,(stars?'★'.repeat(stars)+'☆'.repeat(5-stars)+'\n':'')+ta.value,drawPost,quote(f),sentOf('cm'+i.number,ta.value))){stars=0;paint();ta.value='';reply=null;drawReply()}}},...camera(ta),ta,h('button',{className:'btn'},'등록'),boss()&&h('button',{type:'button',className:'btn',title:'Cloudy봇 이름으로 등록',onclick:async e=>{
         const b=e.currentTarget,t=ta.value.trim();if(!t)return;if(busyUp)return warn('사진이 다 올라간 뒤에 보내야 함.');if(!may())return;b.disabled=true;
         try{await asBot(quote(f)+t,i.number);ta.value='';store.set('cm'+i.number,'');reply=null;drawReply()}catch(x){warn(why(x))}b.disabled=false}},'봇으로'))));sigs.post=0;drawReply();
   }
-  const near=[true,sealOk&&me&&low(w)!==low(me.login),me&&low(w)===low(me.login)&&helpOf(m[2])[0]];if($('help').dataset.v!==String(near)){$('help').dataset.v=String(near);$('help').replaceChildren(btn('','✻ 세션에 보내기',()=>{$('askat').replaceChildren(sendBox(f,m[2]));$('askat').querySelector('textarea').focus()}),near[1]?btn('','1:1로 도와주기',()=>openDm(w,`「${helpOf(m[2])[1]}」 글 보고 쪽지 보냄. `)):'',near[2]?btn('',near[2]==='도움'?'해결됨으로 표시':'다시 도움 요청',async e=>{const b=e.currentTarget;b.disabled=true;await setHelp(f,m,near[2]==='도움'?'해결':'도움');b.disabled=false}):'')}
+  const near=[true,sealOk&&me&&w!==BOT&&low(w)!==low(me.login),me&&low(w)===low(me.login)&&helpOf(m[2])[0]];if($('help').dataset.v!==String(near)){$('help').dataset.v=String(near);$('help').replaceChildren(btn('','✻ 세션에 보내기',()=>{$('askat').replaceChildren(sendBox(f,m[2]));$('askat').querySelector('textarea').focus()}),near[1]?btn('','1:1로 도와주기',()=>openDm(w,`「${helpOf(m[2])[1]}」 글 보고 쪽지 보냄. `)):'',near[2]?btn('',near[2]==='도움'?'해결됨으로 표시':'다시 도움 요청',async e=>{const b=e.currentTarget;b.disabled=true;await setHelp(f,m,near[2]==='도움'?'해결':'도움');b.disabled=false}):'')}
   if(boxes.has(i.number)&&!$('askat').firstChild)$('askat').append(boxes.get(i.number));
   $('pw').replaceChildren(...[name1(w),cloud(w)].filter(Boolean));
   $('v+1').textContent='추천 '+(i.reactions?.['+1']??0);$('v-1').textContent='비추 '+(i.reactions?.['-1']??0);
@@ -783,7 +789,9 @@ function may(free){
   const b=banned(S,me.login,Date.now(),me.id);if(b){warn((b.to===Infinity?'영구 차단된 계정임.':new Date(b.to).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})+'까지 글을 쓸 수 없음.')+(b.why?' 사유: '+b.why:''));return false}
   if(free)return true;if(Date.now()-lastSend<1000){warn('조금만 천천히.');return false}lastSend=Date.now();return true;
 }
-function send(f,t,draw,pre=''){t=t.trim();if(!t||busyUp&&warn('사진이 다 올라간 뒤에 보내야 함.')!==0||!may())return false;const p={body:pre+t,after:items(f).at(-1)?.id??0,err:''};f.pend.push(p);deliver(f,p,draw);return true}
+/* What was typed stays saved until it is really sent, so leaving the page never loses it. */
+const sentOf=(id,v)=>()=>{if(store.get(id,'')===v)store.set(id,'')};
+function send(f,t,draw,pre='',clear){t=t.trim();if(!t||busyUp&&warn('사진이 다 올라간 뒤에 보내야 함.')!==0||!may())return false;const p={body:pre+t,after:items(f).at(-1)?.id??0,err:'',clear};f.pend.push(p);deliver(f,p,draw);return true}
 const keep=()=>{if($('wt'))store.set('draft',{t:$('wt').value,b:$('wb').value,l:$('wl').value,h:$('wh').checked,n:!!document.querySelector('.bot input')?.checked})};
 function drawWrite(){
   const d=store.get('draft',{}),wb=h('textarea',{id:'wb',maxLength:20000,value:d.b??''}),[bot,botL]=botTick(d.n,()=>keep()),sel=h('select',{id:'ws'},...[...boards().keys()].map(n=>h('option',{value:n,selected:n===board},n))),lib=repoField(d,sel);
@@ -791,7 +799,7 @@ function drawWrite(){
     e.preventDefault();const t=$('wt').value.trim().replace(/\s+/g,' '),b=$('wb').value.trim();if(!t)return warn('제목을 적어야 함.');if(!may())return;
     const go1=e.submitter;if(busyUp)return warn('사진이 다 올라간 뒤에 올려야 함.');const w=wait('올리는 중','write');go1.disabled=true;go1.after(w);const title=`[${sel.value}] ${!S.libs.has(sel.value)&&$('wh').checked?'[도움] ':''}${t}`,t0=Date.now(),to=S.libs.has(sel.value)&&(linkOf($('wl').value)??''),bad=to!==false&&await repoBad(to);
     if(bad){warn(bad);go1.disabled=false;w.remove();$('wl').focus();return}
-    const done=()=>{$('wt').value=$('wb').value=$('wl').value='';$('wh').checked=bot.checked=false;keep();go({k:'list'},sel.value)};
+    const done=()=>{store.set('draft',{});if(!$('wt'))return;$('wt').value=$('wb').value=$('wl').value='';$('wh').checked=bot.checked=false;keep();go({k:'list'},sel.value)};
     const text=to?`${urlOf(to)}\n\n${b}`.trim():b||'내용 없음';
     if(bot.checked){try{await asBot(title+'\n'+text);done()}catch(x){warn(why(x));go1.disabled=false;w.remove()}return}
     try{await create(title,text);try{await pullList()}catch{}took('write',t0);done()}
@@ -830,7 +838,7 @@ function menu(x){
     mine&&act('고치기',()=>fix(x)),mine&&act('내 글 지우기',()=>erase(x),true),
     mod()&&x.n&&flip('pin','공지로 올리기','공지에서 내리기','pin'),mod()&&x.n&&act(isBest(x.n)?'개념글에서 내리기':'개념글로 올리기',()=>{shut();order((isBest(x.n)?'/unbest ':'/best ')+x.key)}),
     can&&act('글 삭제',()=>{shut();order('/hide '+x.key).then(ok=>ok&&x.n&&go({k:'list'}))},true),can&&act('강퇴 또는 차단',()=>ban(x.who),true),can&&S.nicks.has(low(x.who))&&act('닉네임 초기화',()=>{shut();order('/unnick '+x.who)}),
-    !mine&&sealOk&&me&&act('쪽지 보내기',()=>{shut();openDm(x.who)}),
+    !mine&&x.who!==BOT&&sealOk&&me&&act('쪽지 보내기',()=>{shut();openDm(x.who)}),
     act('프로필 보기',()=>profile(x.who)),
     !mine&&!mod()&&logOk&&act('신고',()=>report(x),true),
     !mine&&act('이 사람 글 나에게만 숨기기',()=>{mute.add(x.who);store.set('mute',[...mute]);shut();sigs={};drawAll()}),
@@ -840,16 +848,19 @@ function menu(x){
 function erase(x){show(h('h3',{},'내 글을 지울까?'),h('p',{},'Cloudy에서는 바로 사라짐. GitHub의 수정 기록에는 원문이 남을 수 있음.'),btn('btn','지우기',async()=>{shut();try{
   if(x.n){await call('issue_write',{method:'update',...at(x.n),title:`[${x.board}] ${GONE}`,body:GONE,state:'closed',state_reason:'not_planned'});list.rows.delete(x.n);go({k:'list'})}
   else{await call('update_issue_comment',{...at(),comment_id:x.id,body:GONE});await fresh(x.f,x.id);redraw()}}catch(e){warn(why(e))}}),btn('line','취소',shut))}
+/* Closing the box by accident keeps what was typed; only 취소 throws it away. */
+const fixing=new Map;
 function fix(x){
-  const b=split(x.raw),t=x.n&&h('input',{maxLength:80,value:x.text}),a=h('textarea',{maxLength:x.n?20000:x.f===chat?1000:3000,value:x.n?x.raw:b.t,style:'min-height:'+(x.n?220:90)+'px'});t&&t.setAttribute('aria-label','제목');a.setAttribute('aria-label','내용');
+  const b=split(x.raw),t=x.n&&h('input',{maxLength:80,value:x.text}),had=fixing.get(x.key),a=h('textarea',{maxLength:x.n?20000:x.f===chat?1000:3000,value:x.n?x.raw:b.t,style:'min-height:'+(x.n?220:90)+'px'});t&&t.setAttribute('aria-label','제목');a.setAttribute('aria-label','내용');
+  if(had?.raw===x.raw){a.value=had.a;if(t)t.value=had.t}a.oninput=()=>fixing.set(x.key,{raw:x.raw,a:a.value,t:t?.value});if(t)t.oninput=a.oninput;
   show(h('h3',{},'고치기'),t,a,btn('btn','저장',async e=>{
     const v=a.value.trim(),n=t&&t.value.trim().replace(/\s+/g,' ');if(t?!n:!v)return;if(!may(true))return;const s=e.currentTarget;s.disabled=true;
     try{
       if(x.n){await call('issue_write',{method:'update',...at(x.n),title:`[${x.board}] ${n}`,body:v||'내용 없음'});if(post?.n===x.n)post.issue=toIssue(await call('issue_read',{method:'get',...at(x.n)}));const r=list.rows.get(x.n);if(r)addRow({...r,title:`[${x.board}] ${n}`})}
       else{await call('update_issue_comment',{...at(),comment_id:x.id,body:(b.q?`> ${b.to}: ${b.q}\n\n`:'')+v});await fresh(x.f,x.id)}
-      shut();redraw();
+      fixing.delete(x.key);shut();redraw();
     }catch(y){warn(why(y));s.disabled=false}
-  }),btn('line','취소',shut));a.focus();
+  }),btn('line','취소',()=>{fixing.delete(x.key);shut()}));a.focus();
 }
 function report(x){
   const r=h('input',{maxLength:80,placeholder:'이유'});r.setAttribute('aria-label','신고 이유');
@@ -929,7 +940,7 @@ $('msg').onkeydown=e=>{
   else if(e.key==='ArrowUp'&&!e.target.value){const m=seen(chat).findLast(m=>m.user?.login===me?.login);if(m){e.preventDefault();fix({key:'c'+m.id,id:m.id,who:me.login,text:split(m.body).t,raw:m.body,f:chat})}}
   else enter(e);
 };
-$('cf').onsubmit=e=>{e.preventDefault();const f=chat;if(send(f,$('msg').value,()=>{if(f===chat){sigs.chat=0;drawChat(stuck)}},quote(f))){stuck=true;toEnd();$('msg').value='';grow();$('ac').replaceChildren();store.set('msg','');reply=null;drawReply()}};
+$('cf').onsubmit=e=>{e.preventDefault();const f=chat;if(send(f,$('msg').value,()=>{if(f===chat){sigs.chat=0;drawChat(stuck)}},quote(f),sentOf('msg',$('msg').value))){stuck=true;toEnd();$('msg').value='';grow();$('ac').replaceChildren();reply=null;drawReply()}};
 $('write').onclick=()=>go({k:'write'});$('office').onclick=()=>go({k:'office'});
 $('mine').onclick=()=>{
   if(!me)return warn('아직 연결되지 않았음.');const i=h('input',{maxLength:16,value:nick(me.login)});i.setAttribute('aria-label','닉네임');
@@ -1156,9 +1167,11 @@ async function findDms(){
   dmAll.ok=true;drawStops();if(view.k==='dms')drawView()}
 /* Sends a command to the log and reads the verdict back. */
 async function relog(body){if(!logOk){warn(logOff?'운영실에서 관리 기능을 먼저 켜야 쪽지를 쓸 수 있음.':'아직 연결 중임. 잠시 뒤 다시 하면 됨.');return false}if(!may(true))return false;try{await toLog(body);await pull(log);S=fold(items(log),ROOM.owner);sigs={};drawAll();return true}catch(e){warn(why(e));return false}}
+/* Who someone was about to write to when notes were still off. */
+let toWho='';
 async function dmStart(b){
   b.disabled=true;let l=myKeys();const w=wait('쪽지 켜는 중','send');b.after(w);
-  try{if(!l.length){l=[await newKey()];store.set('keys:'+low(me.login),l);if(myKeys()[0]?.pub!==l[0].pub)throw 0}if(await relog('/key '+l[0].pub)){trust(me.login);sigs.view=0;drawView()}}catch{warn('이 화면에는 열쇠를 저장할 수 없어서 쪽지를 켤 수 없음.')}
+  try{if(!l.length){l=[await newKey()];store.set('keys:'+low(me.login),l);if(myKeys()[0]?.pub!==l[0].pub)throw 0}if(await relog('/key '+l[0].pub)){trust(me.login);sigs.view=0;drawView();if(toWho&&view.k==='dms')openDm(toWho);toWho=''}}catch{warn('이 화면에는 열쇠를 저장할 수 없어서 쪽지를 켤 수 없음.')}
   w.remove();b.disabled=false;
 }
 /* The first keys seen for a person are remembered; a later one has to be accepted before anything is locked for it. */
@@ -1200,8 +1213,8 @@ function tattle(f,m,t){
   show(h('h3',{},nick(m.user.login)+'의 쪽지 신고'),h('p',{},'신고하면 쪽지 내용과 내 아이디가 공개된 운영 기록에 남음.'),h('p',{className:'q'},bare(t).slice(0,120)),r,
     btn('btn','내용을 밝히고 신고',async()=>{if(!may())return;shut();try{await toLog(`/report c${m.id} ${f.n} ${[bare(r.value),'쪽지 @'+m.user.login+': '+bare(t).slice(0,300)].filter(Boolean).join(' · ')}`);warn('신고했음.')}catch(e){warn(why(e))}}),btn('line','취소',shut));
 }
-const dmBlock=w=>sure(nick(w)+'을(를) 차단할까?','이 사람의 쪽지와 글이 나에게 보이지 않음. 내 설정에서 풀 수 있음.','차단',()=>{mute.add(w);store.set('mute',[...mute]);sigs={};go({k:'dms'})});
-const dmClear=n=>sure('이 대화를 비울까?','내 화면에서만 사라짐. 새 쪽지가 오면 다시 나타남.','비우기',()=>{const f=dm.f;setN('dmgone',n,{id:items(f).filter(pairOf(dm.who)).at(-1)?.id??0});sigs={};go({k:'dms'})});
+const dmBlock=w=>sure(nick(w)+'을(를) 차단할까?','이 사람의 쪽지와 글이 나에게 보이지 않음. 내 설정에서 풀 수 있음.','차단',async()=>{await stopTalks(w);mute.add(w);store.set('mute',[...mute]);sigs={};go({k:'dms'})});
+const dmClear=n=>sure('이 대화를 비울까?','내 화면에서만 사라짐. 새 쪽지가 오면 다시 나타남.','비우기',async()=>{const {f,who}=dm;await stopTalks(who);setN('dmgone',n,{id:items(f).filter(pairOf(who)).at(-1)?.id??0});sigs={};go({k:'dms'})});
 function drawDms(){
   const V=$('view');const L=[...dms.values()].filter(d=>!dmHid(d)).sort((a,b)=>String(b.at).localeCompare(String(a.at))),on=dmOn(),odd=on?strange(me.login):[];
   if(same('view',['dms',sealOk,on,odd,!!me,logOk,ready,dmAll.ok,L.map(d=>[d.n,d.c,dmNew(d),nick(d.who),new Date().toDateString()]),[...S.keys.keys()].length]))return;
@@ -1218,18 +1231,18 @@ function drawDms(){
 }
 function drawDm(){
   if(view.k!=='dm'||!dm)return;const V=$('view'),{who,f}=dm;
-  if(!ready||!dmOn())return go({k:'dms'});
+  if(!ready||!dmOn()){toWho=ready?who:'';return go({k:'dms'})}
   if(V.firstChild?.dataset?.w!==low(who)){
     const id='dm:'+low(who),ta=h('textarea',{id:'dq',maxLength:2000,placeholder:full(who)+'에게 쪽지',value:store.get(id,''),onkeydown:enter,oninput:e=>{store.set(id,e.target.value);fit(ta)}});ta.setAttribute('aria-label',nick(who)+'에게 쪽지');
     V.replaceChildren(h('div',{className:'room','data-w':low(who)},h('div',{className:'tabs'},btn('','← 쪽지',()=>go({k:'dms'})),btn('push','✻ 대리 대화',()=>talkAsk(who,f),{id:'tgo'}),btn('','대화 메뉴',async()=>{const c=live(who).length?await codeOf(who):'';show(h('h3',{},full(who)),c&&h('p',{},'확인 번호 ',h('b',{},c)),c&&h('p',{},'상대 화면의 번호와 같으면 중간에서 엿보는 사람이 없는 것임.'),f.n?act('대화 비우기',()=>dmClear(f.n)):null,act('이 사람 차단',()=>dmBlock(who),true),btn('line','닫기',shut))})),
-      h('div',{className:'tb',id:'tb',role:'status',hidden:true}),h('div',{className:'flow',id:'df',tabIndex:0}),h('form',{id:'dform',onsubmit:e=>{e.preventDefault();const t=ta.value.trim();if(!t||strange(who).length||!live(who).length||!may())return;const p={body:'',show:t,after:items(f).at(-1)?.id??0,err:''};f.pend.push(p);dmSend(f,p);ta.value='';store.set(id,'');fit(ta);toEnd1()}},h('div',{className:'cw'},ta,h('button',{className:'btn'},'보내기')),h('small',{},'비밀번호나 계좌번호는 쪽지로도 보내지 않기.'))));
+      h('div',{className:'tb',id:'tb',role:'status',hidden:true}),h('div',{className:'flow',id:'df',tabIndex:0}),h('form',{id:'dform',onsubmit:e=>{e.preventDefault();const t=ta.value.trim();if(!t||strange(who).length||!live(who).length||!may())return;const p={body:'',show:t,after:items(f).at(-1)?.id??0,err:'',clear:sentOf(id,ta.value)};f.pend.push(p);dmSend(f,p);ta.value='';fit(ta);toEnd1()}},h('div',{className:'cw'},ta,h('button',{className:'btn'},'보내기')),h('small',{},'비밀번호나 계좌번호는 쪽지로도 보내지 않기.'))));
     fit(ta);sigs.dm=sigs.tb=0;if(matchMedia('(hover:hover)').matches)ta.focus();
   }
   if(!known(who)&&live(who).length)trust(who);const odd=strange(who),can=live(who).length>0;
-  drawTalk();if(same('dm',[mark(f),[...f.text.keys()].length,[...f.bad],odd,can,!!f.last]))return;
+  drawTalk();if(same('dm',[mark(f),[...f.text.keys()].length,[...f.bad],odd,can,!!f.last,!f.last&&!!jobs.dm.err]))return;
   const F=$('df'),low1=F.scrollHeight-F.scrollTop-F.clientHeight<90,l=f.last?talk(f,drawDm,true):ghosts(f,drawDm,null);
   $('dform').hidden=!can||odd.length>0;
-  if(!l.length)l.push(note(f.n&&!f.last?wait('쪽지 여는 중','post'):can?'아직 쪽지가 없음. 여기 쓰는 말은 둘만 읽을 수 있음.':''));
+  if(!l.length)l.push(note(f.n&&!f.last?jobs.dm.err?why(jobs.dm.err):wait('쪽지 여는 중','post'):can?'아직 쪽지가 없음. 여기 쓰는 말은 둘만 읽을 수 있음.':''));
   if(!can)l.push(note(`${nick(who)}님은 아직 쪽지를 안 켰음.`));
   if(odd.length)l.push(h('div',{className:'alert'},h('p',{},`${nick(who)}님이 새 기기를 등록했음. 본인인지 확인하기 전엔 중요한 얘기 하지 말 것.`),btn('btn','확인했음, 계속하기',()=>{trust(who);drawDm()})));
   lay(F,l);if(low1||f.first!==true){f.first=!!f.last;toEnd1()}
@@ -1266,9 +1279,12 @@ function talksIn(ms){
     if(!t||t.state==='end')continue;
     if(k==='끝'){t.state='end';t.cut=true;t.last=at;continue}
     if(k==='수락'){if(t.state==='ask'&&from!==t.by){t.state='on';t.to=from;t.last=at}continue}
+    /* A turn in the middle was taken back, so the talk ends here instead of being written again. */
+    if(t.state==='on'&&+n>t.say.length+1&&(from===t.by||from===t.to)){t.state='end';t.cut=true;t.last=at;continue}
     if(t.state!=='on'||+n!==t.say.length+1||from!==(t.say.length%2?t.to:t.by)||!body.trim())continue;
     const was=t.say.at(-1);t.say.push({from,text:body.slice(0,2000),done:k==='맺음'});t.last=at;
-    if(was?.done&&k==='맺음')t.state='end';
+    /* Both are done, or one has said so three times running while the other goes on. */
+    if(k==='맺음'&&(was?.done||t.say.at(-3)?.done&&t.say.at(-5)?.done))t.state='end';
   }
   return T;
 }
@@ -1281,27 +1297,39 @@ const talkFeeds=new Map,thinking=new Map,talkFeed=who=>{if(dm&&low(dm.who)===low
 function sendTalk(f,id,kind,n,text=''){
   const p={body:'',show:`[대리 대화 ${id} ${kind}${n?' '+n:''}]\n${text}`,talk:id,after:items(f).at(-1)?.id??0,err:''};f.pend.push(p);lastLive=Date.now();return dmSend(f,p);
 }
-/* Asks a session on this computer for the next words. Resolves with them, or with nothing when none came. */
+/* Asks a session on this computer for the next words. Resolves with them, with nothing when it failed, or with 'none' when no session took it. */
 function think(o){
   const id='t-'+crypto.randomUUID(),d=link.doc('link/'+id);
   return new Promise(ok=>{
-    const end=v=>{if(!mails.delete(id))return;clearTimeout(t);d.delete().catch(()=>{});ok(v)};let t=setTimeout(()=>end(null),50000);
-    mails.set(id,(s,v)=>{if(s==='work'){clearTimeout(t);t=setTimeout(()=>end(null),120000)}else if(s)end(s==='done'&&typeof v.text==='string'&&v.text?v:null)});
+    let work=false;const end=v=>{if(!mails.delete(id))return;clearTimeout(t);d.delete().catch(()=>{});ok(v)};let t=setTimeout(()=>end('none'),50000);
+    mails.set(id,(s,v)=>{if(s==='work'){if(work)return;work=true;clearTimeout(t);t=setTimeout(()=>end(null),120000)}else if(s)end(s==='done'&&typeof v.text==='string'&&v.text?v:null)});
     d.set({...o,at:Date.now()}).catch(()=>end(null));
   });
 }
-async function talkStep(f,id,r){
+/* Two windows of one person share the record, so only one of them asks. */
+async function alone(id,go){
+  let ran=false;const g=()=>{ran=true;return go()};
+  try{return await navigator.locks.request('cloudy talk '+id,{ifAvailable:true},l=>l&&g())}catch(e){if(ran)throw e;return g()}
+}
+const stopTalks=async who=>{for(const [id,r] of running())if(low(r.who)===low(who)){rec(id,{over:1});await sendTalk(talkFeed(who),id,'끝')}drawBusy()};
+/* A talk spends this person's usage, so it shows wherever they are in the page. */
+function drawBusy(){
+  const l=running().filter(([id,r])=>talkFeeds.has(low(r.who))||dm&&low(dm.who)===low(r.who)?talksOf(talkFeed(r.who)).get(id)?.state==='on':false),b=$('busy');
+  b.hidden=!l.length||view.k==='dm'&&l.every(([,r])=>low(r.who)===low(dm?.who));if(!b.hidden){b.textContent=`대리 대화 중${l.length>1?' '+l.length:''}`;b.onclick=()=>openDm(l[0][1].who)}
+}
+const talkStep=(f,id,r)=>alone(id,()=>talkStep1(f,id,r));
+async function talkStep1(f,id,r){
   const t=talksOf(f).get(id);
   if(!t){if(f.last&&first(f)<=1&&!f.pend.length&&!f.bad.size&&Date.now()-r.at>300000)rec(id,{over:1});return}
-  const stuck1=f.pend.find(p=>p.talk===id);if(stuck1){if(stuck1.err&&!f.busy)await dmSend(f,stuck1);return}
+  const stuck1=f.pend.find(p=>p.talk===id);if(stuck1){if(stuck1.err&&!f.busy&&Date.now()-stuck1.t0>Math.min(300000,5000*2**(stuck1.tries??0))){stuck1.tries=(stuck1.tries??0)+1;await dmSend(f,stuck1)}return}
   if(t.state==='ask'&&!old1(t))return;
-  const done=t.state==='end'||old1(t);if(done&&!t.say.length||mute.has(f.who))return rec(id,{over:1});
+  const done=t.state==='end'||old1(t);if(done&&(!t.say.length||Date.now()-t.last>2*DAY1)||mute.has(f.who))return rec(id,{over:1});
   if(!done&&!myTurn(t)||thinking.has(id)||(r.fails??0)>=3||!link||!speaker())return;
   if(!done&&(strange(f.who).length||!live(f.who).length||banned(S,me.login,Date.now(),me.id)))return;
   const n=t.say.length+1;thinking.set(id,Date.now());drawTalk();
   try{
     const v=await think({kind:done?'sum':'turn',topic:t.topic,brief:r.brief??'',turns:t.say.slice(-40).map(x=>({me:x.from===low(me.login),text:x.text})),n});
-    if(!v){rec(id,{fails:(r.fails??0)+1});return}
+    if(v==='none')return;if(!v){rec(id,{fails:(r.fails??0)+1});return}
     if(done)return rec(id,{sum:v.text,over:1,fails:0});
     /* It may have been stopped while the words were being written. */
     await pull(f);await f.open();const now=talksOf(f).get(id);if(!now||!myTurn(now)||now.say.length+1!==n)return;
@@ -1309,22 +1337,23 @@ async function talkStep(f,id,r){
   }finally{thinking.delete(id);drawTalk()}
 }
 job('talk',async()=>{
-  const l=running();if(!l.length||!ready||!dmOn()||!sealOk)return;if(!dmAll.ok)await findDms();
+  const l=running();drawBusy();if(!l.length||!ready||!dmOn()||!sealOk)return;if(!dmAll.ok)await findDms();
   for(const who of new Set(l.map(([,r])=>low(r.who)))){
     const f=talkFeed(who),mine=l.filter(([,r])=>low(r.who)===who);if(!f.n){const d=dms.get(who);if(!d)continue;f.n=d.n;f.segs=[...d.ns]}
     if(f.busy)continue;await pull(f);await f.open();for(let k=0;k<50&&first(f)>1&&mine.some(([id])=>!talksOf(f).has(id));k++){await older(f);await f.open()}
-    if(dm?.f===f)drawDm();for(const [id,r] of mine)talkStep(f,id,r).catch(()=>{});
+    if(dm?.f===f)drawDm();drawBusy();for(const [id,r] of mine)talkStep(f,id,r).catch(()=>{});
   }
 },()=>running().length?5000:30000);
-const talkNow=f=>[...talksOf(f).values()].filter(t=>!old1(t)).at(-1);
+/* A talk under way stays in the bar whatever the other side asks next, so it can always be stopped. */
+const talkNow=f=>{const o=recs(),l=[...talksOf(f).values()].filter(t=>!old1(t)||o[t.id]&&!o[t.id].seen);return l.find(t=>t.state==='on'&&!old1(t)&&o[t.id]&&!o[t.id].over)??l.at(-1)};
 function drawTalk(){
-  const b=$('tb');if(!b||view.k!=='dm'||!dm)return;const {who,f}=dm,t=talkNow(f),r=t&&recs()[t.id],mine=t?.by===low(me.login),off=strange(who).length>0||!live(who).length;
-  $('tgo').hidden=off||!link||!!t&&t.state!=='end';b.hidden=!t||off||t.state==='end'&&(!r||r.seen||r.over&&!r.sum);if(b.hidden)return;
-  const on=thinking.has(t.id),sp=!!speaker(),sig=[t,r,on,sp,off];if(same('tb',sig))return;
+  const b=$('tb');if(!b||view.k!=='dm'||!dm)return;const {who,f}=dm,t=talkNow(f),r=t&&recs()[t.id],mine=t?.by===low(me.login),off=strange(who).length>0||!live(who).length,over=!!t&&(t.state==='end'||old1(t));
+  $('tgo').hidden=off||!link||!!t&&!over;b.hidden=!t||off||over&&(!r||r.seen||r.over&&!r.sum);if(b.hidden)return;
+  const on=thinking.has(t.id),sp=!!speaker(),sig=[t,r,on,sp,off,over];if(same('tb',sig))return;
   const say=x=>h('p',{},h('b',{},'✻ '+t.topic),x),stop=btn('line',t.state==='ask'&&!mine?'거절':t.state==='ask'?'취소':'멈추기',e=>{e.currentTarget.disabled=true;if(r)rec(t.id,{...(t.state==='ask'&&{over:1})});sendTalk(f,t.id,'끝').then(()=>{sigs.tb=0;drawDm();run('talk')})}),again=btn('line','다시 시도',()=>{rec(t.id,{fails:0});sigs.tb=0;drawTalk();run('talk')});
   const need=!sp&&h('div',{className:'err'},alive().length?'확장을 업데이트하고 세션을 껐다 켜야 이어짐.':'Claude Code를 켜야 이어짐.'),bad=(r?.fails??0)>=3&&h('div',{className:'err'},'내 세션이 답을 못 썼음.',again);
-  if(t.state==='ask')return b.replaceChildren(...(mine?[say('상대가 수락하면 시작함'),stop]:[say(nick(who)+'님이 신청함'),btn('btn','수락',()=>talkOk(f,t)),stop]));
-  if(t.state==='on')return b.replaceChildren(...[say([t.say.length?`${t.say.length}번 말함 · `:'',!r?'다른 기기에서 하는 중':!myTurn(t)?nick(who)+'님 세션 차례':on?wait('내 세션이 쓰는 중','talk'):'내 세션 차례']),stop,r&&(bad||need)].filter(Boolean));
+  if(!over&&t.state==='ask')return b.replaceChildren(...(mine?[say('상대가 수락하면 시작함'),stop]:[say(nick(who)+'님이 신청함'),btn('btn','수락',()=>talkOk(f,t)),stop]));
+  if(!over&&t.state==='on')return b.replaceChildren(...[say([t.say.length?`${t.say.length}번 말함 · `:'',!r?'다른 기기에서 하는 중':!myTurn(t)?nick(who)+'님 세션 차례':on?wait('내 세션이 쓰는 중','talk'):'내 세션 차례']),stop,r&&(bad||need)].filter(Boolean));
   b.replaceChildren(...[say(r.sum?'끝났음':on?wait('정리하는 중','talk'):'끝났음'),r.sum&&btn('btn','요약 보기',()=>show(h('h3',{},t.topic),h('div',{className:'copy read1',tabIndex:0},r.sum),askBox('talk',{hint:'덧붙일 말 (안 써도 됨)',go:'넣기',text:w=>packNote(who,'주제: '+t.topic+'\n\n'+r.sum,w||'다른 사람의 Claude와 나눈 대화를 정리한 거야. 지금 작업에 참고해줘.')}),btn('line','닫기',shut))),btn('line','닫기',()=>{rec(t.id,{seen:1,over:1});drawTalk()}),!r.sum&&(bad||need)].filter(Boolean));
 }
 /* What a session already wrote up for Cloudy can be handed over as it is. */
@@ -1420,12 +1449,12 @@ function newsBox(){
 $('newer').onclick=newsBox;
 $('invite').onclick=()=>{const t=`https://github.com/${ROOM.owner}/${ROOM.repo} 의 index.html을 아래에서 말한 곳만 바꿔서 내 비공개 아티팩트로 게시해줘. mcp 기능으로 내 GitHub 커넥터의 ${TOOLS.join(', ')} 도구만 선언하고, db, downloads, desktop 기능도 선언해줘. 커넥터 이름이 "${ROOM.server}"와 다르면 ROOM.server만 내 커넥터 이름으로 바꿔줘. db에는 link 경로를 read owner, write owner로 하는 규칙을 넣어줘. 그리고 내 Claude Code 설정(~/.claude/settings.json)의 theme이 auto가 아니면 ROOM.theme에 {base, overrides}로 넣어줘. custom:이름이면 ~/.claude/themes/이름.json의 base와 overrides를 그대로 쓰고, 설정을 볼 수 없으면 비워둬. 다 만들었으면 그 아티팩트의 slug를 ~/.claude/cloudy.json에 {"artifact":"slug"} 형식으로 저장하고, claude plugin marketplace add ${ROOM.owner}/${ROOM.repo} 다음에 claude plugin install cloudy-inbox@cloudy를 실행해줘. Cloudy의 글을 내 Claude Code 대화 입력창에 넣어주는 확장이야. 이 컴퓨터에서 명령을 실행할 수 없으면 이 단계는 건너뛰고 그렇다고 알려줘.`;show(h('h3',{},'들어오는 방법'),h('p',{},'GitHub 커넥터를 연결하고 이 문장을 Claude Code에 붙여넣기.'),h('div',{className:'copy'},t),btn('btn','복사',async e=>{const b=e.target;try{await navigator.clipboard.writeText(t);b.textContent='복사됨'}catch{b.textContent='직접 선택해서 복사'}}),btn('line','닫기',shut))};
 const dock=()=>{const p=document.body.dataset.pane,on=p==='mid'&&/^dms?$/.test(view.k)?'dm':p;document.querySelectorAll('#dock button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.p===on)))};
-$('dmb').onclick=()=>go({k:'dms'});
+$('dmb').onclick=()=>{toWho='';go({k:'dms'})};
 $('menu').addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const b=$('more').getBoundingClientRect();$('menu').style.top=b.bottom+4+'px';$('menu').style.right=innerWidth-b.right+'px'});
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.classList.contains('knob'))$('menu').hidePopover()},true);
 $('dock').onclick=e=>{const p=e.target.dataset.p;if(!p)return;if(p==='dm')return go({k:'dms'});if(p==='mid'&&/^dms?$/.test(view.k))return go({k:'list'});document.body.dataset.pane=p;dock();if(p==='chat'){toEnd();stuck=true;sawChat()}};
 addEventListener('focus',()=>{if(Date.now()-lastLive>120000){lastLive=Date.now()-60000;run('chat');run('rooms')}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;['chat','rooms','post','dm'].forEach(k=>run(k));if(Date.now()-onAt>BEAT)run('on')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;sawChat();['chat','rooms','post','dm'].forEach(k=>run(k));if(Date.now()-onAt>BEAT)run('on')});
 /* Installed as an app, the page has its own window; elsewhere it offers to become one. */
 function ring(){
   const n=seen(chat).filter(m=>m.id>chat.rung&&m.user?.login!==me?.login),fresh1=!chat.rung;chat.rung=items(chat).at(-1)?.id??1;
@@ -1474,7 +1503,8 @@ async function deskUp(){
 deskUp().catch(()=>{});claudeUp().catch(()=>{});quietUp().catch(()=>{});sealTest();
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{keep();return{view,board,msg:$('msg').value}});
 async function hello(){
-  try{me=toMe(await call('get_me',{}));start.err=null}catch(e){start.err=e;$('state').textContent='연결 안 됨';drawView();return}
+  clearTimeout(start.again);
+  try{me=toMe(await call('get_me',{}));start.err=null}catch(e){start.err=e;$('state').textContent='연결 안 됨';drawView();if(!(e.code in WHY)||e.code==='tool_error')start.again=setTimeout(hello,Math.max(e.retryAfterMs??0,15000));return}
   // Moderation first, so hidden posts never flash on screen.
   for(const k of ['log','chat','list','tops','rooms','on','talk'])run(k);
 }
