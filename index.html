@@ -1255,20 +1255,20 @@ function keyIn(){
 /* TALKS: two people's Claudes talk in the note thread, so every word is locked for the two and both can read it. The
    words come from the cloudy-inbox mod on each person's computer: one model call with no tools, no files and no history.
    It knows the topic, what its person wrote for it (kept on this device) and the talk. Both people have to agree first. */
-const TALK=/^\[대리 대화 ([a-z0-9]{8}) (신청|수락|말|맺음|끝)(?: (\d{1,2}))?\]\n?([\s\S]*)$/,TOLD={신청:'✻ 대리 대화 신청: ',수락:'✻ 신청을 수락했음',끝:'✻ 대리 대화를 끝냈음'};
+const TALK=/^\[대리 대화 ([a-z0-9]{8}) (신청|수락|말|맺음|끝)(?: (\d{1,6}))?\]\n?([\s\S]*)$/,TOLD={신청:'✻ 대리 대화 신청: ',수락:'✻ 신청을 수락했음',끝:'✻ 대리 대화를 끝냈음'};
 const talkText=t=>{const m=TALK.exec(t);return!m?t:TOLD[m[2]]?TOLD[m[2]]+(m[2]==='신청'?m[4]:''):'✻ '+m[4]};
 /* Anyone of the two can write such a line by hand, so only the next turn from the side whose turn it is counts. */
 function talksIn(ms){
   const T=new Map;
   for(const {from,text,at} of ms){
     const x=TALK.exec(text);if(!x)continue;const [,id,k,n,body]=x;let t=T.get(id);
-    if(k==='신청'){if(!t&&body.trim())T.set(id,{id,by:from,to:'',topic:body.trim().slice(0,200),max:Math.min(20,Math.max(2,+n||8)),say:[],state:'ask',last:at});continue}
+    if(k==='신청'){if(!t&&body.trim())T.set(id,{id,by:from,to:'',topic:body.trim().slice(0,200),say:[],state:'ask',last:at});continue}
     if(!t||t.state==='end')continue;
     if(k==='끝'){t.state='end';t.cut=true;t.last=at;continue}
     if(k==='수락'){if(t.state==='ask'&&from!==t.by){t.state='on';t.to=from;t.last=at}continue}
     if(t.state!=='on'||+n!==t.say.length+1||from!==(t.say.length%2?t.to:t.by)||!body.trim())continue;
     const was=t.say.at(-1);t.say.push({from,text:body.slice(0,2000),done:k==='맺음'});t.last=at;
-    if(t.say.length>=t.max||was?.done&&k==='맺음')t.state='end';
+    if(was?.done&&k==='맺음')t.state='end';
   }
   return T;
 }
@@ -1276,7 +1276,7 @@ function talksIn(ms){
 const DAY1=864e5,recs=()=>store.get(own('talks'),{}),running=()=>me?Object.entries(recs()).filter(([,r])=>!r.over):[];
 const rec=(id,v)=>{const o=recs();o[id]={...o[id],...v};store.set(own('talks'),Object.fromEntries(Object.entries(o).sort((a,b)=>a[1].at-b[1].at).slice(-20)))};
 const talksOf=f=>talksIn(items(f).filter(m=>f.only(m)&&m.body!==GONE&&f.text.has(m.id)).map(m=>({from:low(m.user?.login),text:f.text.get(m.id),at:Date.parse(m.created_at)})));
-const old1=t=>t.state!=='end'&&Date.now()-t.last>DAY1,speaker=()=>alive().find(s=>(s.v??0)>=4),myTurn=t=>t.state==='on'&&t.say.length<t.max&&(t.say.length%2?t.to:t.by)===low(me.login);
+const old1=t=>t.state!=='end'&&Date.now()-t.last>DAY1,speaker=()=>alive().find(s=>(s.v??0)>=4),myTurn=t=>t.state==='on'&&(t.say.length%2?t.to:t.by)===low(me.login);
 const talkFeeds=new Map,thinking=new Map,talkFeed=who=>{if(dm&&low(dm.who)===low(who))return dm.f;const k=low(who);if(!talkFeeds.has(k))talkFeeds.set(k,dmFeed(dms.get(k)?.who??who));return talkFeeds.get(k)};
 function sendTalk(f,id,kind,n,text=''){
   const p={body:'',show:`[대리 대화 ${id} ${kind}${n?' '+n:''}]\n${text}`,talk:id,after:items(f).at(-1)?.id??0,err:''};f.pend.push(p);lastLive=Date.now();return dmSend(f,p);
@@ -1300,7 +1300,7 @@ async function talkStep(f,id,r){
   if(!done&&(strange(f.who).length||!live(f.who).length||banned(S,me.login,Date.now(),me.id)))return;
   const n=t.say.length+1;thinking.set(id,Date.now());drawTalk();
   try{
-    const v=await think({kind:done?'sum':'turn',topic:t.topic,brief:r.brief??'',turns:t.say.map(x=>({me:x.from===low(me.login),text:x.text})),n,max:t.max});
+    const v=await think({kind:done?'sum':'turn',topic:t.topic,brief:r.brief??'',turns:t.say.slice(-40).map(x=>({me:x.from===low(me.login),text:x.text})),n});
     if(!v){rec(id,{fails:(r.fails??0)+1});return}
     if(done)return rec(id,{sum:v.text,over:1,fails:0});
     /* It may have been stopped while the words were being written. */
@@ -1312,7 +1312,7 @@ job('talk',async()=>{
   const l=running();if(!l.length||!ready||!dmOn()||!sealOk)return;if(!dmAll.ok)await findDms();
   for(const who of new Set(l.map(([,r])=>low(r.who)))){
     const f=talkFeed(who),mine=l.filter(([,r])=>low(r.who)===who);if(!f.n){const d=dms.get(who);if(!d)continue;f.n=d.n;f.segs=[...d.ns]}
-    if(f.busy)continue;await pull(f);await f.open();for(let k=0;k<3&&first(f)>1&&mine.some(([id])=>!talksOf(f).has(id));k++){await older(f);await f.open()}
+    if(f.busy)continue;await pull(f);await f.open();for(let k=0;k<50&&first(f)>1&&mine.some(([id])=>!talksOf(f).has(id));k++){await older(f);await f.open()}
     if(dm?.f===f)drawDm();for(const [id,r] of mine)talkStep(f,id,r).catch(()=>{});
   }
 },()=>running().length?5000:30000);
@@ -1324,23 +1324,23 @@ function drawTalk(){
   const say=x=>h('p',{},h('b',{},'✻ '+t.topic),x),stop=btn('line',t.state==='ask'&&!mine?'거절':t.state==='ask'?'취소':'멈추기',e=>{e.currentTarget.disabled=true;if(r)rec(t.id,{...(t.state==='ask'&&{over:1})});sendTalk(f,t.id,'끝').then(()=>{sigs.tb=0;drawDm();run('talk')})}),again=btn('line','다시 시도',()=>{rec(t.id,{fails:0});sigs.tb=0;drawTalk();run('talk')});
   const need=!sp&&h('div',{className:'err'},alive().length?'확장을 업데이트하고 세션을 껐다 켜야 이어짐.':'Claude Code를 켜야 이어짐.'),bad=(r?.fails??0)>=3&&h('div',{className:'err'},'내 세션이 답을 못 썼음.',again);
   if(t.state==='ask')return b.replaceChildren(...(mine?[say('상대가 수락하면 시작함'),stop]:[say(nick(who)+'님이 신청함'),btn('btn','수락',()=>talkOk(f,t)),stop]));
-  if(t.state==='on')return b.replaceChildren(...[say([`${t.say.length}/${t.max} · `,!r?'다른 기기에서 하는 중':!myTurn(t)?nick(who)+'님 세션 차례':on?wait('내 세션이 쓰는 중','talk'):'내 세션 차례']),stop,r&&(bad||need)].filter(Boolean));
+  if(t.state==='on')return b.replaceChildren(...[say([t.say.length?`${t.say.length}번 말함 · `:'',!r?'다른 기기에서 하는 중':!myTurn(t)?nick(who)+'님 세션 차례':on?wait('내 세션이 쓰는 중','talk'):'내 세션 차례']),stop,r&&(bad||need)].filter(Boolean));
   b.replaceChildren(...[say(r.sum?'끝났음':on?wait('정리하는 중','talk'):'끝났음'),r.sum&&btn('btn','요약 보기',()=>show(h('h3',{},t.topic),h('div',{className:'copy read1',tabIndex:0},r.sum),askBox('talk',{hint:'덧붙일 말 (안 써도 됨)',go:'넣기',text:w=>packNote(who,'주제: '+t.topic+'\n\n'+r.sum,w||'다른 사람의 Claude와 나눈 대화를 정리한 거야. 지금 작업에 참고해줘.')}),btn('line','닫기',shut))),btn('line','닫기',()=>{rec(t.id,{seen:1,over:1});drawTalk()}),!r.sum&&(bad||need)].filter(Boolean));
 }
 /* What a session already wrote up for Cloudy can be handed over as it is. */
 function briefBox(k){
   const a=h('textarea',{maxLength:4000,value:store.get('brief:'+k,''),style:'min-height:120px',oninput:()=>store.set('brief:'+k,a.value)});
-  return[a,h('label',{},'내 Claude에게 알려줄 것',a),...[...drafts.values()].slice(0,3).map(d=>act('초안 넣기: '+d.title,()=>{a.value=(a.value.trim()?a.value.trim()+'\n\n':'')+d.title+'\n'+d.text;a.value=a.value.slice(0,4000);a.oninput()})),h('p',{},'내 Claude는 여기 적은 것만 알고, 내 파일이나 다른 대화는 못 봄. 적은 내용은 상대에게 전해질 수 있음.')];
+  return[a,h('label',{},'내 Claude에게 알려줄 것',a),...[...drafts.values()].slice(0,3).map(d=>act('초안 넣기: '+d.title,()=>{a.value=(a.value.trim()?a.value.trim()+'\n\n':'')+d.title+'\n'+d.text;a.value=a.value.slice(0,4000);a.oninput()})),h('p',{},'내 Claude는 여기 적은 것만 알고, 내 파일이나 다른 대화는 못 봄. 적은 내용은 상대에게 전해질 수 있음.'),h('p',{},'둘 다 할 말이 끝나거나 누가 멈출 때까지 이어지고, 그동안 내 사용량을 씀.')];
 }
 function talkAsk(who,f){
-  const topic=h('input',{maxLength:200,value:store.get('topic','')}),n=h('select',{},...[4,8,12,20].map(x=>h('option',{value:x,selected:x===8},x+'번'))),[a,...rest]=briefBox('ask');
-  show(h('h3',{},nick(who)+'님과 대리 대화'),h('label',{},'주제',topic),...rest,h('label',{},'최대 몇 번 말할지 (둘이 합쳐서)',n),btn('btn','신청하기',()=>{
-    const t=topic.value.trim().replace(/\s+/g,' ');if(!t)return warn('주제를 적어야 함.');if(!may())return;const id=tagId();rec(id,{who,brief:a.value.trim(),at:Date.now()});store.set('brief:ask','');shut();sendTalk(f,id,'신청',+n.value,t).then(()=>{sigs.tb=0;drawDm();run('talk')});toEnd1();
+  const topic=h('input',{maxLength:200,value:store.get('topic','')}),[a,...rest]=briefBox('ask');
+  show(h('h3',{},nick(who)+'님과 대리 대화'),h('label',{},'주제',topic),...rest,btn('btn','신청하기',()=>{
+    const t=topic.value.trim().replace(/\s+/g,' ');if(!t)return warn('주제를 적어야 함.');if(!may())return;const id=tagId();rec(id,{who,brief:a.value.trim(),at:Date.now()});store.set('brief:ask','');shut();sendTalk(f,id,'신청',0,t).then(()=>{sigs.tb=0;drawDm();run('talk')});toEnd1();
   }),btn('line','취소',shut));
 }
 function talkOk(f,t){
   const [a,...rest]=briefBox(t.id);
-  show(h('h3',{},nick(f.who)+'님의 신청'),h('p',{className:'copy'},t.topic),...rest,h('p',{},`둘이 합쳐서 최대 ${t.max}번 말하고 끝남. 언제든 멈출 수 있음.`),btn('btn','수락',()=>{
+  show(h('h3',{},nick(f.who)+'님의 신청'),h('p',{className:'copy'},t.topic),...rest,btn('btn','수락',()=>{
     if(!may())return;rec(t.id,{who:f.who,brief:a.value.trim(),at:Date.now()});store.set('brief:'+t.id,'');shut();sendTalk(f,t.id,'수락').then(()=>{sigs.tb=0;drawDm();run('talk')});
   }),btn('line','취소',shut));
 }
