@@ -2,7 +2,7 @@
 https://github.com/kang-sw/werkschaft
 
 클로드 코드, 코덱스, Antigravity, Pi를 한 앱에서 부리는 데스크톱 프로그램. 에이전트의 질문과 결정할 일이 채팅에 묻히지 않고 옆 화이트보드에 카드로 쌓임.
-![화이트보드에 올라온 결정 카드](werkschaft.webp)
+![왼쪽은 세션과 대화, 오른쪽은 화이트보드](werkschaft.webp)
 
 내려받기: https://kang-sw.github.io/werkschaft/
 
