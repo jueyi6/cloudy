@@ -6,6 +6,7 @@
 | paseo | getpaseo/paseo 앱 소개 화면 세 장을 이어 붙임 (Apache-2.0) |
 | ponytail | DietrichGebert/ponytail README (MIT) |
 | pstack | michael-denyer/pstack-claude README (MIT) |
+| empstack | jueyi6/empstack README의 움직이는 그림에서 마지막 장을 잘라 줄임 (MIT) |
 | t3code | pingdotgg/t3code README (MIT) |
 | grill-me | mattpocock/skills의 grilling 스킬을 실제로 돌려서 나온 첫 답 중 두 질문을 그림으로 옮김 (MIT) |
 | socratic-tutor | janestreet/agent_skills의 socratic-tutor를 실제로 돌려서 나온 첫 질문을 그림으로 옮김 (MIT) |
