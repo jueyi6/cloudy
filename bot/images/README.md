@@ -21,3 +21,4 @@
 | chart-stale-docs | arXiv 2610.30571의 수치로 직접 그림 |
 | chart-code-review | arXiv 2611.33639의 수치로 직접 그림 |
 | model-maps | 직접 만든 토끼 모형을 렌더링함 |
+| gnm-body | google/GNM의 GNM Body README에 있는 움직이는 그림에서 한 장 뽑음 (Apache-2.0) |
