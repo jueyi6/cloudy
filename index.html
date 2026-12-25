@@ -93,7 +93,7 @@ dialog{border:1px solid var(--permission);border-radius:8px;background:var(--bg)
 .post.person{grid-template-columns:minmax(0,1fr) 60px;min-height:48px}.person b{font-size:15px}.person.hot b{font-weight:700}.shut{color:var(--inactive)}
 .alert{border:1px solid var(--warning);border-radius:8px;padding:10px 14px;margin:14px 20px;display:flex;flex-wrap:wrap;gap:8px}.adm .alert{margin:14px 0}.alert p{width:100%}
 @media(max-width:1020px){body{grid-template-columns:minmax(0,1fr) 300px}}
-#rows{container-type:inline-size}@container(max-width:600px){.post:not(.person){grid-template-columns:minmax(0,1fr) 72px 40px;gap:10px}.post:not(.person) small:first-of-type{display:none}}
+#rows{container-type:inline-size}@container(max-width:600px){.post:not(.person){grid-template-columns:minmax(0,1fr) 72px 40px;gap:10px}.post:not(.person) small:first-of-type{display:none}.post:not(.person){padding-block:6px}.post:not(.person) .t{align-items:flex-start}.post:not(.person) b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}}
 @media(max-width:600px){.tabs{flex-wrap:wrap}.tabs input{flex:1 1 120px}}
 @media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 48px}#mid,#chat{display:none;height:auto;min-height:0;border:0}#head h1,#dmb{display:none}#head{padding-left:10px}#alarm{line-height:20px;min-height:36px;text-align:right}body[data-pane=mid] #mid,body[data-pane=chat] #chat{display:grid}#dock{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--rule)}#dock button{text-align:center;color:var(--inactive)}#dock button[aria-current=true]{color:var(--permission)}.stop,.line,.act,.btn,.vote button{min-height:44px}.post{min-height:46px}#warn{bottom:118px}}
 </style></head><body data-pane="mid">
@@ -710,7 +710,7 @@ function drawStops(){
   $('office').hidden=!mod();if(view.k==='office'&&ready&&!mod())view={k:'list'};const k=view.k==='dm'?'dms':view.k,off=k in ONES,n=dmCount();if(same('stops',[[...b],board,k,view.who&&full(view.who),n,sealOk]))return;
   $('stops').replaceChildren(...[ALL,...b.keys()].map(n=>btn('stop',n,()=>go({k:'list'},n),{'aria-current':String(!off&&n===board)})));
   for(const e of [$('dmb'),document.querySelector('[data-p=dm]')]){e.textContent=n?'쪽지 '+n:'쪽지';e.classList.toggle('new',n>0)}$('dmb').setAttribute('aria-current',String(k==='dms'));$('bt').hidden=!off;
-  const [t,d]=view.k==='dm'?[full(view.who),'둘만 읽을 수 있는 쪽지']:off?ONES[k]:[board===ALL?'전체':board,board===ALL?'모든 게시판의 새 글':b.get(board)];$('bt').textContent=t;$('bd').textContent=d;
+  const [t,d]=view.k==='dm'?[full(view.who),'둘만 읽을 수 있는 쪽지']:off?ONES[k]:k!=='list'?['','']:[board===ALL?'전체':board,board===ALL?'모든 게시판의 새 글':b.get(board)];$('bt').textContent=t;$('bd').textContent=d;
 }
 function drawAll(){drawStops();drawDraftBar();drawRooms();drawAlarm();drawChat();drawView();if(view.k==='post')drawPost()}
 /* The pages seen here, kept like a browser's: each remembers its board, tab, search and how far down it was. */
@@ -725,6 +725,8 @@ function step(from,to){
   drawTrail();if(x.v.k==='list')$('view').scrollTop=x.y;
 }
 const goBack=()=>step('back','next'),goNext=()=>step('next','back');
+/* Back to the list as it was left: the same tab, search and place. */
+const toRows=()=>{if(trail.back.at(-1)?.v.k==='list')return goBack();const x=trail.back.findLast(s=>s.v.k==='list'&&s.b===board&&s.tab===tab&&s.find===find);go({k:'list'});if(x)$('view').scrollTop=x.y};
 $('back').onclick=goBack;$('next').onclick=goNext;
 /* The same keys and side buttons as a browser. Where text is typed, Alt and an arrow still move by a word. */
 addEventListener('keydown',e=>{const d=e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&{ArrowLeft:goBack,ArrowRight:goNext}[e.key];if(!d||$('dlg').open||e.target.closest?.('input,textarea,select'))return;e.preventDefault();d()});
@@ -763,7 +765,7 @@ function drawPost(){
     const paint=()=>pick.querySelectorAll('button').forEach((b,k)=>{b.classList.toggle('on',k<stars);b.textContent=k<stars?'★':'☆';b.setAttribute('aria-pressed',String(k+1===stars))}),pick=h('div',{className:'pick',id:'pick',role:'group','aria-label':'별점'},h('span',{},'써봤으면 별점'),h('div',{},...[1,2,3,4,5].map(n=>btn('','☆',()=>{stars=stars===n?0:n;paint()},{'aria-label':n+'점'}))));if(rv)paint();
     const ta=h('textarea',{id:'cm',maxLength:3000,placeholder:rv?'후기나 댓글':'댓글',value:store.get('cm'+i.number,''),oninput:e=>store.set('cm'+i.number,e.target.value),onkeydown:enter});ta.setAttribute('aria-label','댓글 입력');
     const vote=(k,t)=>h('button',{type:'button',id:'v'+k,onclick:async e=>{e.currentTarget.disabled=true;try{await call('add_issue_comment',{...at(i.number),reaction:k});f.issue=toIssue(await call('issue_read',{method:'get',...at(i.number)}));drawPost()}catch(x){warn(why(x))}}},t);
-    V.replaceChildren(h('article',{'data-n':String(i.number),'data-v':tag+i.title+i.body},btn('line','← 목록',()=>go({k:'list'}),{style:'padding:0;margin-top:-12px'}),h('h3',{},helpTag(helpOf(m[2])[0]),helpOf(m[2])[1]),h('div',{className:'meta'},h('span',{className:'plate'},m[1]),h('span',{className:'who',id:'pw'}),h('time',{},new Date(i.created_at).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})),btn('line','글 메뉴',()=>menu({key,n:i.number,who:w,text:m[2],raw:i.body??'',url:i.html_url,board:m[1]}))),rv&&h('div',{className:'sum',id:'sum'}),
+    V.replaceChildren(h('article',{'data-n':String(i.number),'data-v':tag+i.title+i.body},btn('line','← 목록',toRows,{style:'padding:0;margin-top:-12px'}),h('h3',{},helpTag(helpOf(m[2])[0]),helpOf(m[2])[1]),h('div',{className:'meta'},h('span',{className:'plate'},m[1]),h('span',{className:'who',id:'pw'}),h('time',{},new Date(i.created_at).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})),btn('line','글 메뉴',()=>menu({key,n:i.number,who:w,text:m[2],raw:i.body??'',url:i.html_url,board:m[1]}))),rv&&h('div',{className:'sum',id:'sum'}),
       ...(rv?reviewBody(i.body??'',w):postBody(i.body??'',w)),h('div',{className:'vote'},vote('+1','추천'),vote('-1','비추'),h('span',{id:'help'})),h('div',{id:'askat'}),h('h4',{id:'cc'}),h('div',{id:'cl'}),
       h('div',{className:'re',id:'pre',hidden:true}),rv&&pick,h('form',{className:'cw',onsubmit:e=>{e.preventDefault();if(send(f,(stars?'★'.repeat(stars)+'☆'.repeat(5-stars)+'\n':'')+ta.value,drawPost,quote(f),sentOf('cm'+i.number,ta.value))){stars=0;paint();ta.value='';reply=null;drawReply()}}},...camera(ta),ta,h('button',{className:'btn'},'등록'),boss()&&h('button',{type:'button',className:'btn',title:'Cloudy봇 이름으로 등록',onclick:async e=>{
         const b=e.currentTarget,t=ta.value.trim();if(!t)return;if(busyUp)return warn('사진이 다 올라간 뒤에 보내야 함.');if(!may())return;b.disabled=true;
