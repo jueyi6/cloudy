@@ -1425,7 +1425,7 @@ $('menu').addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;cons
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.classList.contains('knob'))$('menu').hidePopover()},true);
 $('dock').onclick=e=>{const p=e.target.dataset.p;if(!p)return;if(p==='dm')return go({k:'dms'});if(p==='mid'&&/^dms?$/.test(view.k))return go({k:'list'});document.body.dataset.pane=p;dock();if(p==='chat'){toEnd();stuck=true;sawChat()}};
 addEventListener('focus',()=>{if(Date.now()-lastLive>120000){lastLive=Date.now()-60000;run('chat');run('rooms')}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)['chat','rooms','post','dm'].forEach(k=>run(k))});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;['chat','rooms','post','dm'].forEach(k=>run(k));if(Date.now()-onAt>BEAT)run('on')});
 /* Installed as an app, the page has its own window; elsewhere it offers to become one. */
 function ring(){
   const n=seen(chat).filter(m=>m.id>chat.rung&&m.user?.login!==me?.login),fresh1=!chat.rung;chat.rung=items(chat).at(-1)?.id??1;
