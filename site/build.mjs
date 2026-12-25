@@ -3,10 +3,10 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync,mkdirSync,writeFileSync,copyFileSync,readdirSync} from 'node:fs';
 const REPO=process.env.GITHUB_REPOSITORY||'jueyi6/cloudy',[OWNER,NAME]=REPO.split('/'),HOME=`https://${OWNER.toLowerCase()}.github.io/${NAME}/`,OUT=process.argv[2]||'_site';
-const BOT='github-actions[bot]',NICK='Cloudy봇',BOARDS=['봇','작업물','논문','유튜브'];
+const BOT='github-actions[bot]',NICK='Cloudy봇';
 const here=f=>new URL('../'+f,import.meta.url),app=readFileSync(here('index.html'),'utf8'),readme=readFileSync(here('README.md'),'utf8');
 const cut=(re,what)=>{const m=re.exec(app);if(!m)throw Error('index.html에서 '+what+'을(를) 못 찾음');return m[0]};
-const {fold,barred,outside,starsOf,score,tally}=new Function(cut(/^const low=.*$/m,'low')+'\n'+cut(/\/\* RULES[\s\S]*?\/\* END RULES \*\//,'규칙').replace(/^const low=.*$/m,'')+'\n'+cut(/\/\* REVIEWS[\s\S]*?\/\* END REVIEWS \*\//,'후기 규칙')+'\nreturn{fold,barred,outside,starsOf,score,tally}')();
+const {fold,barred,outside,starsOf,score,tally,headLink}=new Function(cut(/^const low=.*$/m,'low')+'\n'+cut(/\/\* RULES[\s\S]*?\/\* END RULES \*\//,'규칙').replace(/^const low=.*$/m,'')+'\n'+cut(/\/\* REVIEWS[\s\S]*?\/\* END REVIEWS \*\//,'후기 규칙')+'\n'+cut(/\/\* REPOS \*\/[\s\S]*?\/\* END REPOS \*\//,'주소 규칙')+'\nreturn{fold,barred,outside,starsOf,score,tally,headLink}')();
 const COLORS=cut(/:root\{color-scheme:light dark;[\s\S]*?\}\n/,'색'),FILM=new RegExp(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/);
 
 /* GitHub이 잠깐 막힌 거면(502~504) 조금 기다렸다가 다시 읽음. */
@@ -20,7 +20,8 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const issues=all('issues?state=all').filter(i=>!i.pull_request),mine=i=>i.user?.login===BOT;
 const log=/^운영 기록: (\d+)/m.exec(issues.find(i=>i.number===1)?.body??'')?.[1];if(!log)throw Error('운영 기록을 못 찾아서 멈춤');
 const S=fold(all(`issues/${log}/comments`),OWNER),shown=(k,x)=>!barred(S,k,x.user?.login,x.created_at,x.user?.id),seen=(k,x)=>mine(x)&&shown(k,x);
-const nowOf=b=>S.moved.get(b)??b;
+/* 이름을 바꾼 게시판은 새 이름으로, 닫은 게시판은 빼고 보여줌. */
+const nowOf=b=>S.moved.get(b)??b,BOARDS=['봇','작업물','논문','유튜브'].map(nowOf).filter(b=>!S.cut.has(b));
 const save=(f,x)=>{mkdirSync(OUT+'/'+f.replace(/[^/]*$/,''),{recursive:true});writeFileSync(OUT+'/'+f,x)};
 
 const films=new Map;
@@ -38,7 +39,7 @@ const PIC=/^\[사진 (\d+)\]$/,picsOf=t=>t.split('\n').map(l=>pics.get(+PIC.exec
 const posts=issues.filter(i=>i.state==='open'&&seen('p'+i.number,i)).map(i=>{
   const m=/^\[([^\]]+)\] ([\s\S]+)$/.exec(dec(i.title));if(!m||!BOARDS.includes(nowOf(m[1])))return;
   const [,name,about]=/^(.+?) - (.+)$/s.exec(m[2])??[,m[2],''],body=dec(i.body).trim(),said=i.comments?all(`issues/${i.number}/comments`).filter(c=>shown('c'+c.id,c)).map(c=>({...c,body:dec(c.body).trim()})):[];
-  return{n:i.number,board:nowOf(m[1]),full:m[2],name,about,body,at:i.created_at,made:/^https:\/\/arxiv\.org\/abs\/(\d\d)(0[1-9]|1[0-2])\./.exec(body),films:[...body.matchAll(/https:\/\/\S+/g)].map(u=>FILM.exec(u[0])?.[1]).filter(v=>films.has(v)),pics:picsOf(body),
+  return{n:i.number,board:nowOf(m[1]),full:m[2],name,about,body,tool:!!headLink(body)[0],at:i.created_at,made:/^https:\/\/arxiv\.org\/abs\/(\d\d)(0[1-9]|1[0-2])\./.exec(body),films:[...body.matchAll(/https:\/\/\S+/g)].map(u=>FILM.exec(u[0])?.[1]).filter(v=>films.has(v)),pics:picsOf(body),
     said,stars:score(said),notes:said.filter(mine).map(c=>outside(c.body)).filter(Boolean)};
 }).filter(Boolean).sort((a,b)=>b.n-a.n);
 
@@ -82,10 +83,10 @@ const note=(x,up)=>`<li><h3>${x.mark?mark(x.mark)+' ':''}${esc(x.from)}</h3>${ri
 const stars=p=>p.stars.n?`<span class="star">★ ${p.stars.avg}</span> (${p.stars.n}명)`:'',marks=p=>tally(p.notes).map(([k,n])=>mark(k,n)).join(' · ')||p.notes.length+'개';
 /* 도구 글은 별점과 소개 한 문단만 펼쳐두고, 설치 방법과 외부 후기는 접어둠. */
 function article(p,up){
-  if(!p.notes.length){const id=paperOf(p),at=`${HOME}papers/${id}/`,go=id&&new RegExp('^(.+)\\n'+at.replace(/[.]/g,'\\.')+'$','m').exec(p.body);
+  if(!p.tool){const id=paperOf(p),at=`${HOME}papers/${id}/`,go=id&&new RegExp('^(.+)\\n'+at.replace(/[.]/g,'\\.')+'$','m').exec(p.body);
     return go?`<p><a class="btn main" href="${up}papers/${id}/">${esc(go[1])}</a></p>${rich(p.body.replace(go[0],''),up)}`:rich(p.body,up)}
   const [url,top,...more]=p.body.split(/\n[ \t]*\n|(?<=^https:\/\/\S+)\n/),about=more.filter(t=>t.startsWith('외부 후기는 ')),rest=more.filter(t=>!about.includes(t));
-  return`<p class="sum">${[stars(p),'외부 후기 '+marks(p)].filter(Boolean).join('<i></i>')}<i></i><a href="#write">후기 남기기</a></p>${rich(top,up)}<details><summary>설치와 주의할 점</summary>${rich([url,...rest].join('\n\n'),up)}</details><details><summary>외부 후기 ${p.notes.length}개</summary>${about.length?`<div class="dim">${rich(about[0],up)}</div>`:''}<ul class="notes">${p.notes.map(x=>note(x,up)).join('')}</ul></details>`;
+  return`<p class="sum">${[stars(p),p.notes.length&&'외부 후기 '+marks(p)].filter(Boolean).map(x=>x+'<i></i>').join('')}<a href="#write">후기 남기기</a></p>${rich(top,up)}<details><summary>설치와 주의할 점</summary>${rich([url,...rest].join('\n\n'),up)}</details>${p.notes.length?`<details><summary>외부 후기 ${p.notes.length}개</summary>${about.length?`<div class="dim">${rich(about[0],up)}</div>`:''}<ul class="notes">${p.notes.map(x=>note(x,up)).join('')}</ul></details>`:''}`;
 }
 
 const ask=/```text\n([\s\S]*?)\n\s*```/.exec(readme)?.[1].trim();if(!ask)throw Error('README에서 참가하기 문장을 못 찾음');
@@ -120,7 +121,7 @@ ${main}
 <footer><p><a href="${HOME}feed.xml">새 글 RSS</a> <a href="https://github.com/${REPO}" rel="noopener noreferrer">GitHub</a></p></footer></body></html>
 `;
 const short=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}).slice(2).replaceAll('-','.');
-const row=p=>`<tr data-b="${p.board}"><td class="b">${tab(p.board)}</td><td class="t"><a href="p/${p.n}/">${esc(p.full)}</a>${p.notes.length?` <span class="n" title="후기">[${p.notes.length+p.stars.n}]</span>`:''}${p.stars.n?` <span class="star">★ ${p.stars.avg}</span>`:''}</td><td class="w">${NICK}</td><td class="d"><time datetime="${p.at}">${short(p.at)}</time></td></tr>`;
+const row=p=>`<tr data-b="${p.board}"><td class="b">${tab(p.board)}</td><td class="t"><a href="p/${p.n}/">${esc(p.full)}</a>${p.notes.length+p.stars.n?` <span class="n" title="후기">[${p.notes.length+p.stars.n}]</span>`:''}${p.stars.n?` <span class="star">★ ${p.stars.avg}</span>`:''}</td><td class="w">${NICK}</td><td class="d"><time datetime="${p.at}">${short(p.at)}</time></td></tr>`;
 save('index.html',page({title:'Cloudy',about:'클로드 코드 도구 후기, 작업물, 논문',path:'',img:'cover.png',up:'',main:`<main>
 <table class="board"><thead><tr><th>탭</th><th>제목</th><th>글쓴이</th><th>날짜</th></tr></thead><tbody>${posts.map(row).join('')}</tbody></table></main>
 <script>(onhashchange=()=>{const w=decodeURIComponent(location.hash.slice(1)),l=[...document.querySelectorAll('.board tbody tr')],b=l.some(r=>r.dataset.b===w)?w:'전체';for(const r of l)r.hidden=b!=='전체'&&r.dataset.b!==b;for(const a of document.querySelectorAll('header nav a'))a.classList.toggle('on',decodeURIComponent(a.hash.slice(1))===b)})();</script>`}));
@@ -131,11 +132,11 @@ for(const p of posts){
     save(`papers/${id}/index.html`,page({title:name,about,path:`papers/${id}/`,img:'cover.png',up:'../../',at:p.board,main:`<main class="post paper"><article><h1>${esc(name)}</h1>
 <details><summary>목차</summary><ul class="dot">${toc.map(([i,t])=>`<li><a href="#${i}">${esc(t)}</a></li>`).join('')}</ul></details>
 ${html}</article>
-<nav class="more"><a href="../../p/${p.n}/">요약 글 보기</a><a href="../../#논문">논문 목록</a></nav></main>`}));
+<nav class="more"><a href="../../p/${p.n}/">요약 글 보기</a><a href="../../#${p.board}">논문 목록</a></nav></main>`}));
     for(const f of readdirSync(new URL(id+'/',PAPERS)))if(f!=='index.md')copyFileSync(new URL(id+'/'+f,PAPERS),`${OUT}/papers/${id}/${f}`);
   }
   save(`p/${p.n}/index.html`,page({title:p.full,about,path:`p/${p.n}/`,img:p.pics[0]??(p.films[0]?`img/${p.films[0]}.jpg`:'cover.png'),up:'../../',at:p.board,main:`<main class="post"><article><h1>${esc(p.name)}</h1>${p.about?`<p class="sub">${esc(p.about)}</p>`:''}<p class="dim">${NICK} · <time datetime="${p.at}">${day(p.at)}</time> 올림${made(p)&&' · '+made(p)}</p>
-${article(p,'../../')}</article>${p.notes.length?write(p):''}
+${article(p,'../../')}</article>${p.tool?write(p):''}
 ${next?`<nav class="more"><a href="../${next.n}/">다음 글: ${esc(next.name)}</a></nav>`:''}</main>`}));
 }
 save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['',...posts.map(p=>`p/${p.n}/`),...posts.map(paperOf).filter(Boolean).map(id=>`papers/${id}/`)].map(u=>`<url><loc>${HOME}${u}</loc></url>`).join('')}</urlset>\n`);
@@ -149,7 +150,7 @@ console.log(`글 ${posts.length}개, 후기 ${posts.reduce((n,p)=>n+p.notes.leng
 if(process.env.TALLY)try{
   const TITLE='도움된 후기 합계',DAILY=20,sum={},days={},of=w=>sum[w.toLowerCase()]??=[0,0],put=(p,m,x)=>JSON.parse(execFileSync('gh',['api',`repos/${REPO}/${p}`,'-X',m,'--input','-'],{encoding:'utf8',input:JSON.stringify(x)}));
   const did=(x,n)=>{const k=x.user.login.toLowerCase()+' '+day(x.created_at),add=Math.min(n,DAILY-(days[k]??0));days[k]=(days[k]??0)+add;of(x.user.login)[0]+=add};
-  const person=x=>x.user&&x.user.type!=='Bot'&&!mine(x),wrote=new Map(issues.filter(i=>i.state==='open'&&/^\[(?!쪽지\])[^\]]+\] /.test(i.title)&&shown('p'+i.number,i)).map(i=>[i.number,i])),rated=new Set(posts.filter(p=>p.notes.length).map(p=>p.n));
+  const person=x=>x.user&&x.user.type!=='Bot'&&!mine(x),wrote=new Map(issues.filter(i=>i.state==='open'&&/^\[(?!쪽지\])[^\]]+\] /.test(i.title)&&shown('p'+i.number,i)).map(i=>[i.number,i])),rated=new Set(posts.filter(p=>p.tool).map(p=>p.n));
   for(const i of wrote.values())if(person(i))did(i,5);
   for(const c of all('issues/comments?sort=created&direction=asc')){
     const n=+c.issue_url.split('/').pop(),text=dec(c.body);if(!wrote.has(n)||!person(c)||text==='(삭제됨)'||!shown('c'+c.id,c))continue;
