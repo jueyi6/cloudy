@@ -394,7 +394,7 @@ function job(k,f,ms){jobs[k]={f,ms,t:0,busy:false,again:false}}
 async function run(k){
   const j=jobs[k];if(!mcp||!me)return;clearTimeout(j.t);if(j.busy){j.again=true;return}
   j.busy=true;let wait=j.ms();
-  try{await j.f();fails=0;j.err=null;if(k==='chat'&&chat.last)$('state').textContent=talkers()}
+  try{await j.f();fails=0;j.err=null;if(k==='chat'&&chat.last)$('state').textContent=''}
   catch(e){fails++;j.err=e;if(k==='chat')$('state').textContent=WHY[e.code]??'다시 연결하는 중';if(k==='list'&&!list.ok||k==='log'&&!ready)drawView();wait=Math.max(e.retryAfterMs??0,Math.min(60000,wait*2**Math.min(fails,4)))}
   j.busy=false;if(j.again){j.again=false;wait=0}
   if(document.hidden)wait=Math.max(wait,30000);
@@ -458,7 +458,6 @@ async function roll(){
 const toLog=async body=>{if(total(log)>FULL-100)await point();await call('add_issue_comment',{...at(log.n),body})};
 let logOff=false;
 job('post',async()=>{const p=post;if(!p||view.k!=='post')return;await pull(p);if(p.t0){took('post',p.t0);p.t0=0}if(p===post)drawPost()},()=>60000);
-const talkers=()=>{const n=new Set(items(chat).filter(m=>Date.now()-Date.parse(m.created_at)<600000).map(m=>m.user?.login)).size;return n?`최근 10분 동안 ${n}명이 말함`:''};
 
 const when=t=>{const d=new Date(t),n=new Date;return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):d.toLocaleDateString('ko-KR',{month:'2-digit',day:'2-digit'}).replace(/\s/g,'').replace(/\.$/,'')};
 const PIC=/\[사진 (\d+)\]/g,bare=t=>t.replace(PIC,'(사진)').replace(/\s+/g,' ').trim();
