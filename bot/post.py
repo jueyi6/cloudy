@@ -5,7 +5,7 @@ python3 bot/post.py --sync 커밋 은 그 커밋 뒤로 바뀐 bot/posts를 게�
 python3 bot/post.py --videos 는 GitHub이 알려준 새 글이나 댓글에서 유튜브 영상만 찾아 카드 정보를 담아둠.
 python3 bot/post.py --say 는 주인이 Cloudy에서 부탁한 글이나 댓글을 봇 이름으로 올림. --box 는 그 부탁을 받을 이슈를 만듦.
 """
-import base64, datetime, json, os, re, subprocess, sys, time, urllib.error, urllib.request
+import base64, datetime, json, os, re, subprocess, sys, time, urllib.request
 
 NICK, LOG, BOT, BOX = 'Cloudy봇', 4, 'github-actions[bot]', '봇 우편함'
 REPO = os.environ.get('GITHUB_REPOSITORY', 'jueyi6/cloudy')
@@ -112,8 +112,8 @@ def videos(text, issues):
         try:
             x = json.loads(get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v={v}'))
             pic = base64.b64encode(get(f'https://i.ytimg.com/vi/{v}/mqdefault.jpg')).decode()
-        except urllib.error.HTTPError as e:
-            print(f'{v}: 볼 수 없는 영상이라 건너뜀 ({e.code})')
+        except OSError as e:  # 없는 영상, 끊긴 연결, 늦은 응답. 카드가 없어도 글은 올라가야 함.
+            print(f'{v}: 영상 정보를 못 받아서 건너뜀 ({e})')
             continue
         info = json.dumps({'title': x['title'][:200], 'by': x['author_name'][:100]})
         # 제목에 든 @이름이 알림으로 가거나 태그로 읽히지 않게 함.
@@ -121,6 +121,7 @@ def videos(text, issues):
             info = info.replace(c, f'\\u{ord(c):04x}')
         n = api('issues', title=f'[영상] {v}', body=f'{info}\ndata:image/jpeg;base64,{pic}')['number']
         api(f'issues/{n}', 'PATCH', state='closed')
+        issues.append({'title': f'[영상] {v}', 'body': '', 'number': n})
         print(f'{v} -> #{n}')
 
 
@@ -169,16 +170,34 @@ def post(path, was=None):
     print(f'{path} -> #{n}')
 
 
+def last_done(before):
+    """마지막으로 끝까지 성공한 실행의 커밋. 중간에 죽거나 밀려난 실행이 못 올린 글도 다음 실행이 이어서 올림."""
+    runs = api('actions/workflows/cloudy-bot.yml/runs?branch=main&event=push&status=success&per_page=1')['workflow_runs']
+    if not runs:
+        return before
+    done = runs[0]['head_sha']
+    old = lambda a, b: subprocess.run(['git', 'merge-base', '--is-ancestor', a, b], capture_output=True).returncode
+    if old(done, 'HEAD') == 0:
+        return done
+    # 예전 실행을 손으로 다시 돌린 때. 더 새 글이 이미 올라가 있어서 되돌리면 안 됨.
+    if old('HEAD', 'origin/main') == 0 and old(done, 'origin/main') == 0:
+        sys.exit(print('더 새 커밋까지 이미 올라가 있어서 할 일이 없음'))
+    return before
+
+
 def sync(before):
     git = lambda *a: subprocess.run(['git', *a], check=True, capture_output=True, text=True).stdout
-    out = git('diff', '--name-status', '--no-renames', '-z', before, 'HEAD', '--', 'bot/posts/*.md').split('\0')
-    changes = list(zip(out[1::2], out[::2]))
-    for path, kind in changes:
+    out = git('diff', '--name-status', '-M70%', '-z', before, 'HEAD', '--', 'bot/posts/*.md').split('\0')[:-1]
+    changes = []
+    while out:
+        kind, old = out.pop(0)[0], out.pop(0)
+        changes.append((out.pop(0) if kind == 'R' else old, kind, old))
+    for path, kind, old in changes:
         if kind != 'D':
-            post(path, git('show', f'{before}:{path}') if kind == 'M' else None)
+            post(path, git('show', f'{before}:{old}') if kind in 'MR' else None)
     folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'posts')
     alive = {read(os.path.join(folder, f))[0] for f in os.listdir(folder) if f.endswith('.md')}
-    gone = {split(git('show', f'{before}:{path}'))[0] for path, kind in changes if kind == 'D'} - alive
+    gone = {split(git('show', f'{before}:{path}'))[0] for path, kind, _ in changes if kind == 'D'} - alive
     for i in mine('issues?state=open') if gone else []:
         if i['title'] in gone:
             api(f'issues/{i["number"]}', 'PATCH', state='closed', state_reason='not_planned')
@@ -231,7 +250,7 @@ if __name__ == '__main__':
         if not any(c['body'].startswith('/nick ') for c in mine(f'issues/{LOG}/comments')):
             api(f'issues/{LOG}/comments', body=f'/nick {NICK}')
         if args[:1] == ['--sync']:
-            sync(args[1])
+            sync(last_done(args[1]))
         else:
             for p in args:
                 post(p)
